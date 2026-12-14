@@ -48,15 +48,22 @@ impl Default for Settings {
 
 fn default_folder() -> PathBuf {
     let videos = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_default().join("Videos");
-    videos.join("Notch Recorder")
+    videos.join("Recordly")
 }
 
-/// `%APPDATA%\Notch Recorder`, or NOTCH_RECORDER_HOME when set (tests use a throwaway folder).
+/// `%APPDATA%\Recordly`, or NOTCH_RECORDER_HOME when set (tests use a throwaway folder). Settings
+/// from before the rename (`%APPDATA%\Notch Recorder`) are moved over the first time.
 pub fn data_dir() -> PathBuf {
     if let Some(home) = std::env::var_os("NOTCH_RECORDER_HOME") {
         return PathBuf::from(home);
     }
-    std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default().join("Notch Recorder")
+    let roaming = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_default();
+    let dir = roaming.join("Recordly");
+    let old = roaming.join("Notch Recorder");
+    if !dir.exists() && old.exists() {
+        let _ = std::fs::rename(&old, &dir);
+    }
+    dir
 }
 
 pub fn load() -> Settings {

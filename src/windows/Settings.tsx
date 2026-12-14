@@ -10,7 +10,7 @@ export default function Settings() {
   const [toast, showToast] = useToast();
 
   useEffect(() => {
-    if (!inApp) return setS({ ...defaultSettings, folder: "C:\\Users\\you\\Videos\\Notch Recorder" });
+    if (!inApp) return setS({ ...defaultSettings, folder: "C:\\Users\\you\\Videos\\Recordly" });
     invoke<S>("settings_get").then(setS);
     invoke<string>("app_version").then(setVersion);
     return listen<S>("settings://changed", setS);
@@ -93,7 +93,7 @@ export default function Settings() {
           </Row>
         </Group>
 
-        <p className="settings-foot num">Notch Recorder {version}</p>
+        <p className="settings-foot num">Recordly {version}</p>
       </div>
       {toast}
     </div>

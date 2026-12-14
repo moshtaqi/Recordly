@@ -100,11 +100,14 @@ pub async fn trash_media(path: String) -> Result<(), String> {
 }
 
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-const VALUE: PCWSTR = w!("Notch Recorder");
+const VALUE: PCWSTR = w!("Recordly");
+/// The name it used before it was renamed, removed so it never starts twice.
+const OLD_VALUE: PCWSTR = w!("Notch Recorder");
 
 /// Adds or removes this app from the current user's startup programs.
 pub fn set_launch_at_login(enabled: bool) -> Result<(), String> {
     unsafe {
+        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, OLD_VALUE);
         if enabled {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
             let value: Vec<u16> = format!("\"{}\" --background", exe.display()).encode_utf16().chain([0]).collect();

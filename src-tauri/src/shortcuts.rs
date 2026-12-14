@@ -29,7 +29,7 @@ pub fn apply(app: &AppHandle) -> Vec<String> {
                     let _ = app.emit_to("notch", "notch://toggle", ());
                 }
             }) {
-                { eprintln!("shortcut {}: {e}", s.shortcut); problems.push(format!("{} is already used by another app, so open the notch by pointing at it, or pick another shortcut in Settings.", s.shortcut.replace('+', " + "))); }
+                { eprintln!("shortcut {}: {e}", s.shortcut); problems.push(format!("{} is already used by another app, so open the bar by pointing at it, or pick another shortcut in Settings.", s.shortcut.replace('+', " + "))); }
             }
         }
         Err(_) => problems.push(format!("{} is not a shortcut this app can use. Pick another in Settings.", s.shortcut)),

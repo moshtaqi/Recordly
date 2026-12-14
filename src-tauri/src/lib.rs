@@ -96,9 +96,9 @@ pub fn run() {
                     let text = if first_run {
                         let _ = settings::save(&s);
                         if problems.iter().any(|p| p.starts_with(&s.shortcut.replace('+', " + "))) {
-                            "Notch Recorder is ready. Point at the top of the screen to open it.".to_string()
+                            "Recordly is ready. Point at the small bar at the edge of the screen to open it.".to_string()
                         } else {
-                            format!("Notch Recorder is ready. Point at the top of the screen, or press {}.", s.shortcut.replace('+', " + "))
+                            format!("Recordly is ready. Point at the small bar at the edge of the screen, or press {}.", s.shortcut.replace('+', " + "))
                         }
                     } else {
                         problems.join(" ")
@@ -109,7 +109,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Notch Recorder failed to start")
+        .expect("Recordly failed to start")
         .run(|app, event| {
             // Quitting mid-recording saves the recording first.
             if let tauri::RunEvent::ExitRequested { api, .. } = event {

@@ -1,5 +1,5 @@
 //! Takes over Windows' own capture keys while the app runs: Print Screen and Win+Shift+S open
-//! Notch Recorder's screenshot, Win+Shift+R its recording. Nothing in Windows is changed, so the
+//! Recordly's screenshot, Win+Shift+R its recording. Nothing in Windows is changed, so the
 //! keys go back to Windows the moment the app quits or the setting is turned off.
 //!
 //! A low-level keyboard hook sees these keys before Windows does and swallows them. A Win chord

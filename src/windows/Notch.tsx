@@ -143,7 +143,7 @@ export default function Notch() {
       if (demo === "recMenu") setOpened(true);
     }
     if (demo === "saved")
-      setSaved({ kind: "video", path: "C:\\Videos\\Notch Recorder\\Recording 2026-12-14 at 10.42.08.mp4", thumb: "", width: 1920, height: 1080, durationMs: 47_000, bytes: 38_400_000 });
+      setSaved({ kind: "video", path: "C:\\Videos\\Recordly\\Recording 2026-12-14 at 10.42.08.mp4", thumb: "", width: 1920, height: 1080, durationMs: 47_000, bytes: 38_400_000 });
     if (demo === "countdown") setRec({ ...idle, phase: "countdown", countdown: 3 });
     return () => offs.forEach((off) => off());
   }, []);

@@ -9,12 +9,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let library = MenuItem::with_id(app, "library", "Recordings…", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
     let folder = MenuItem::with_id(app, "folder", "Open recordings folder", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Notch Recorder", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Recordly", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &PredefinedMenuItem::separator(app)?, &library, &settings, &folder, &PredefinedMenuItem::separator(app)?, &quit])?;
 
     TrayIconBuilder::with_id("main")
         .icon(app.default_window_icon().cloned().expect("the bundle declares an icon"))
-        .tooltip("Notch Recorder")
+        .tooltip("Recordly")
         .menu(&menu)
         // A left click brings the bar back; the right click keeps the menu.
         .show_menu_on_left_click(false)

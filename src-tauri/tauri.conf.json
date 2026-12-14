@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Notch Recorder",
+  "productName": "Recordly",
   "version": "2.0.0",
-  "identifier": "com.moshtaqi.notchrecorder",
+  "identifier": "com.moshtaqi.recordly",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "notch",
-        "title": "Notch Recorder",
+        "title": "Recordly",
         "url": "index.html",
         "width": 620,
         "height": 340,
