@@ -63,7 +63,7 @@ pub async fn list_media(state: State<'_, AppState>) -> Result<Vec<MediaItem>, St
             })
         })
         .collect();
-    items.sort_by(|a, b| b.modified.cmp(&a.modified));
+    items.sort_by_key(|it| std::cmp::Reverse(it.modified));
     Ok(items)
 }
 

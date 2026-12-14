@@ -20,7 +20,6 @@ use wasapi::{DeviceEnumerator, Direction, SampleType, StreamMode, WaveFormat};
 
 pub const RATE: u32 = 48_000;
 pub const CHANNELS: u32 = 2;
-/// Bytes per interleaved 16-bit stereo frame, as the encoder wants them.
 
 /// Keep at most this much unread audio per source (one second); older samples are dropped.
 const MAX_QUEUE: usize = (RATE * CHANNELS) as usize;

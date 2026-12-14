@@ -150,7 +150,7 @@ pub fn watch(app: AppHandle, state: Arc<NotchState>) {
             tick = tick.wrapping_add(1);
             let Some(window) = app.get_webview_window("notch") else { continue };
 
-            if tick % 30 == 0 {
+            if tick.is_multiple_of(30) {
                 if let Some(now) = fullscreen_in_front() {
                     if now != fullscreen {
                         fullscreen = now;
