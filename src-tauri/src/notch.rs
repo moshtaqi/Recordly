@@ -60,6 +60,18 @@ pub fn place(window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Keeps a window out of every recording and screenshot.
+pub fn exclude_from_capture(window: &WebviewWindow) {
+    if std::env::var_os("NOTCH_DEV_VISIBLE").is_some() {
+        return;
+    }
+    if let Ok(hwnd) = window.hwnd() {
+        unsafe {
+            let _ = SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE);
+        }
+    }
+}
+
 /// Watches the cursor and switches click-through and hover as it crosses the notch.
 pub fn watch(app: AppHandle, state: Arc<NotchState>) {
     thread::spawn(move || {

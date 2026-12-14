@@ -31,7 +31,7 @@ use windows::Win32::{
     },
 };
 
-use crate::timeline::Timeline;
+use crate::recorder::Control;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -48,7 +48,7 @@ pub enum InputEvent {
 }
 
 struct Sink {
-    timeline: Arc<Timeline>,
+    control: Arc<Control>,
     events: Arc<Mutex<Vec<InputEvent>>>,
     last_move: f64,
 }
@@ -64,7 +64,7 @@ pub struct InputLog {
 }
 
 impl InputLog {
-    pub fn start(timeline: Arc<Timeline>) -> Self {
+    pub fn start(control: Arc<Control>) -> Self {
         let events = Arc::new(Mutex::new(Vec::with_capacity(4096)));
         let thread_id = Arc::new(AtomicU32::new(0));
         let (ready_tx, ready_rx) = mpsc::channel();
@@ -74,7 +74,7 @@ impl InputLog {
             .name("input-log".into())
             .spawn(move || {
                 tid.store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
-                SINK.with(|s| *s.borrow_mut() = Some(Sink { timeline, events: ev, last_move: -1e9 }));
+                SINK.with(|s| *s.borrow_mut() = Some(Sink { control, events: ev, last_move: -1e9 }));
                 let hooks = unsafe {
                     (
                         SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), None, 0).ok(),
@@ -130,7 +130,7 @@ impl Drop for InputLog {
 fn record(make: impl FnOnce(f64, &mut f64) -> Option<InputEvent>) {
     SINK.with(|s| {
         if let Some(sink) = s.borrow_mut().as_mut() {
-            let Some(t) = sink.timeline.now_ms() else { return };
+            let Some(t) = sink.control.timeline.now_ms() else { return };
             if let Some(event) = make(t, &mut sink.last_move) {
                 sink.events.lock().push(event);
             }
