@@ -55,7 +55,7 @@ const SIZES: Record<Exclude<Mode, "drag" | "stowed">, Size> = {
 const SIDE: Partial<Record<Mode, Size>> = {
   rest: { w: 8, h: 46, r: 4 },
   peek: { w: 10, h: 58, r: 5 },
-  menu: { w: 148, h: 340, r: 26 },
+  menu: { w: 148, h: 362, r: 26 },
 };
 /** While dragged the pill gathers into a drop. */
 const DROP = 20;

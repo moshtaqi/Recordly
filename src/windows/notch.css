@@ -592,7 +592,8 @@
 
 .menu.is-vertical {
   gap: 12px;
-  padding: 18px;
+  /* The close button takes the top corner of a column, so the tiles start below it. */
+  padding: 40px 18px 18px;
 }
 
 .menu.is-vertical .tiles {
