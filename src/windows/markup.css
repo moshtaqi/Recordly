@@ -74,6 +74,10 @@
 
 .ocr-word::selection {
   color: transparent;
+  background: transparent;
+}
+
+.ocr-word.is-picked {
   background: rgb(255 255 255 / 0.5);
 }
 

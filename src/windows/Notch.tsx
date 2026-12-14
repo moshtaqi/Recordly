@@ -143,7 +143,7 @@ export default function Notch() {
       if (demo === "recMenu") setOpened(true);
     }
     if (demo === "saved")
-      setSaved({ kind: "video", path: "C:\\Videos\\Recordly\\Recording 2026-12-14 at 10.42.08.mp4", thumb: "", width: 1920, height: 1080, durationMs: 47_000, bytes: 38_400_000 });
+      setSaved({ kind: "video", path: "C:\\Videos\\Recordly\\Recording 2026-12-14 at 10.42.08.mp4", thumb: new URLSearchParams(location.search).get("thumb") ?? "", width: 1920, height: 1080, durationMs: 47_000, bytes: 38_400_000 });
     if (demo === "countdown") setRec({ ...idle, phase: "countdown", countdown: 3 });
     return () => offs.forEach((off) => off());
   }, []);
@@ -340,8 +340,20 @@ export default function Notch() {
     [],
   );
 
+  const hitRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const setHit = useCallback((r: { x: number; y: number; width: number; height: number }) => {
+    hitRef.current = r;
     if (inApp) invoke("notch_set_hit", { rect: r });
+  }, []);
+  // In the browser preview there is no cursor watcher in Rust, so the pointer is checked here.
+  useEffect(() => {
+    if (inApp) return;
+    const move = (e: PointerEvent) => {
+      const r = hitRef.current;
+      setHovered(!!r && e.clientX >= r.x && e.clientX <= r.x + r.width && e.clientY >= r.y && e.clientY <= r.y + r.height);
+    };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
   }, []);
 
   useLayoutEffect(() => {

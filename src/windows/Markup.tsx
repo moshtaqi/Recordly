@@ -41,6 +41,34 @@ export default function Markup() {
   const [textMode, setTextMode] = useState(false);
   const [readingBusy, setReadingBusy] = useState(false);
 
+  // Outside the app, `?anns=` and `?ocr=` load demo marks and demo text for previews.
+  useEffect(() => {
+    if (inApp || !image) return;
+    const demo = new URLSearchParams(location.search);
+    if (demo.get("anns")) fetch(demo.get("anns")!).then((r) => r.json()).then(setAnns);
+    if (demo.get("ocr"))
+      fetch(demo.get("ocr")!)
+        .then((r) => r.json())
+        .then((r: Reading) => {
+          setReading(r);
+          if (demo.get("text") === "1") setTextMode(true);
+        });
+  }, [image]);
+
+  // The browser only paints a selection as wide as the hidden text, so the whole box of each
+  // selected word is lit instead.
+  const ocrLayer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!textMode) return;
+    const mark = () => {
+      const sel = getSelection();
+      for (const w of ocrLayer.current?.querySelectorAll<HTMLElement>(".ocr-word") ?? [])
+        w.classList.toggle("is-picked", !!sel && !sel.isCollapsed && sel.containsNode(w, true));
+    };
+    document.addEventListener("selectionchange", mark);
+    return () => document.removeEventListener("selectionchange", mark);
+  }, [textMode]);
+
   // A new screenshot can be sent to an open markup window.
   useEffect(() => listen<string>("file://open", (p) => setPath(p)), []);
 
@@ -288,7 +316,7 @@ export default function Markup() {
           className={textMode ? "is-reading" : undefined}
           layer={(scale) =>
             textMode && reading ? (
-              <div className="ocr-layer" dir={reading.rightToLeft ? "rtl" : "ltr"}>
+              <div className="ocr-layer" dir={reading.rightToLeft ? "rtl" : "ltr"} ref={ocrLayer}>
                 {reading.lines.map((line, i) => (
                   <div className="ocr-line" key={i}>
                     {line.words.map((w, j) => (

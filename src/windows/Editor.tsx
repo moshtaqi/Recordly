@@ -71,8 +71,21 @@ export default function Editor() {
           if (old) URL.revokeObjectURL(old);
           return URL.createObjectURL(new Blob([buf], { type: "video/mp4" }));
         });
-        const log = inApp ? await invoke<InputLog | null>("read_sidecar", { path }) : null;
+        // Outside the app, `?log=` and `?edit=` load demo files for previews and case-study shots.
+        const demo = new URLSearchParams(location.search);
+        const log = inApp
+          ? await invoke<InputLog | null>("read_sidecar", { path })
+          : demo.get("log")
+            ? ((await (await fetch(demo.get("log")!)).json()) as InputLog)
+            : null;
         if (alive) setInput(log);
+        if (!inApp && demo.get("edit")) {
+          const saved = await (await fetch(demo.get("edit")!)).json();
+          if (alive) {
+            setAnns(saved.anns ?? []);
+            if (saved.trim) setTrim(saved.trim);
+          }
+        }
         if (inApp && (await invoke<boolean>("file_exists", { path: editPath(path) }))) {
           const saved = JSON.parse(new TextDecoder().decode(await readBytes(editPath(path))));
           if (alive && saved?.version === 1) {

@@ -28,7 +28,8 @@ const screens: Record<string, React.LazyExoticComponent<() => React.JSX.Element>
 const Screen = screens[name] ?? Notch;
 document.documentElement.dataset.window = name;
 // In a plain browser, stand in for a desktop so the black notch has something to sit on.
-if (!inApp && name === "notch") document.body.style.background = "linear-gradient(160deg, #8a8f99, #c9ccd2)";
+// A stand-in desktop behind the bar in the browser preview, unless it is layered over another page.
+if (!inApp && name === "notch" && window.top === window) document.body.style.background = "linear-gradient(160deg, #8a8f99, #c9ccd2)";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

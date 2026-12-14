@@ -24,6 +24,9 @@ const sample: Item[] = inApp
       { path: "/sample-shot.png", name: "Screenshot 2026-12-14 at 09.55.14.png", kind: "image", bytes: 179_000, modified: Date.now() - 3e5, edited: false },
     ];
 
+/** Outside the app, `?items=` loads a demo list instead of the built-in one. */
+const demoItems = !inApp ? new URLSearchParams(location.search).get("items") : null;
+
 function src(path: string) {
   return inApp ? convertFileSrc(path) : path;
 }
@@ -40,6 +43,12 @@ function dayLabel(ms: number) {
 /** Every recording and screenshot in the folder, newest first, grouped by day. */
 export default function Library() {
   const [items, setItems] = useState<Item[]>(sample);
+  useEffect(() => {
+    if (demoItems)
+      fetch(demoItems)
+        .then((r) => r.json())
+        .then((list: Item[]) => setItems(list.map((it, i) => ({ ...it, modified: Date.now() - (i + 1) * 47e5 }))));
+  }, []);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(!inApp);

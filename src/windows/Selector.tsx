@@ -59,6 +59,11 @@ function norm(a: { x: number; y: number }, b: { x: number; y: number }): Box {
 
 export default function Selector() {
   const [info, setInfo] = useState<Info | null>(inApp ? null : previewInfo);
+  // Outside the app, `?info=` loads a demo screen: its windows and its still.
+  useEffect(() => {
+    const demo = new URLSearchParams(location.search).get("info");
+    if (!inApp && demo) fetch(demo).then((r) => r.json()).then(setInfo);
+  }, []);
   const [box, setBox] = useState<Box | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
