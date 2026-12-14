@@ -13,6 +13,7 @@ pub fn apply(app: &AppHandle) -> Vec<String> {
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
     let s = app.state::<AppState>().settings();
+    crate::syskeys::set_enabled(s.system_keys);
     let mut problems = vec![];
 
     match Shortcut::from_str(&s.shortcut) {

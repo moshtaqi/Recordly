@@ -13,6 +13,8 @@ pub struct Settings {
     pub countdown: u32,
     pub shortcut: String,
     pub screenshot_shortcut: String,
+    /// Print Screen, Win+Shift+S and Win+Shift+R open this app instead of Windows' own tools.
+    pub system_keys: bool,
     /// How the bar rests: "pill" (a small pill), "hidden" (shortcut or tray only) or "open" (menu stays out).
     pub bar_mode: String,
     /// The screen edge the bar is docked to: "top", "bottom", "left" or "right".
@@ -34,6 +36,7 @@ impl Default for Settings {
             countdown: 3,
             shortcut: "Alt+Shift+N".into(),
             screenshot_shortcut: "Alt+Shift+S".into(),
+            system_keys: true,
             bar_mode: "pill".into(),
             dock_edge: "bottom".into(),
             dock_offset: 0.5,

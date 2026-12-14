@@ -73,6 +73,12 @@ export default function Settings() {
           <Row label="Take a screenshot">
             <ShortcutField value={s.screenshotShortcut} onChange={(screenshotShortcut) => set({ screenshotShortcut })} />
           </Row>
+          <Row
+            label="Use instead of Windows' capture keys"
+            hint="Print Screen and Win + Shift + S take a screenshot here and copy it. Win + Print Screen takes the whole screen, Alt + Print Screen the window in front, and Win + Shift + R records an area. Quit the app and the keys work as before."
+          >
+            <Toggle on={s.systemKeys} onChange={(systemKeys) => set({ systemKeys })} />
+          </Row>
         </Group>
 
         <Group title="General">

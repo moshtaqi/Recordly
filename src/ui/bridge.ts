@@ -69,6 +69,8 @@ export interface Settings {
   countdown: number;
   shortcut: string;
   screenshotShortcut: string;
+  /** Print Screen, Win+Shift+S and Win+Shift+R open this app instead of Windows' own tools. */
+  systemKeys: boolean;
   barMode: BarMode;
   dockEdge: Edge;
   dockOffset: number;
@@ -85,6 +87,7 @@ export const defaultSettings: Settings = {
   countdown: 3,
   shortcut: "Alt+Shift+N",
   screenshotShortcut: "Alt+Shift+S",
+  systemKeys: true,
   barMode: "pill",
   dockEdge: "bottom",
   dockOffset: 0.5,

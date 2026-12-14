@@ -137,3 +137,12 @@ pub fn windows() -> Vec<WindowInfo> {
     }
     list
 }
+
+/// The pointer's position in physical desktop pixels.
+pub fn cursor() -> (i32, i32) {
+    let mut p = windows::Win32::Foundation::POINT::default();
+    unsafe {
+        let _ = windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut p);
+    }
+    (p.x, p.y)
+}

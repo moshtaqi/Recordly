@@ -9,6 +9,7 @@ mod notch;
 mod recorder;
 mod settings;
 mod shortcuts;
+mod syskeys;
 mod shots;
 mod timeline;
 mod tray;
@@ -70,6 +71,7 @@ pub fn run() {
             notch::watch(app.handle().clone(), notch_state.clone());
             tray::create(app.handle())?;
             let problems = shortcuts::apply(app.handle());
+            syskeys::start(app.handle().clone(), app.state::<app::AppState>().settings().system_keys);
             // Messages wait until the notch page is listening. The first run also says where the app lives,
             // and saving settings marks it as seen.
             let first_run = !settings::data_dir().join("settings.json").exists() && !std::env::args().any(|a| a == "--background");
