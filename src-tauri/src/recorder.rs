@@ -52,7 +52,6 @@ pub struct Control {
     pub paused: AtomicBool,
     /// Paused time (100 ns ticks) the encoder still has to skip at the next frame.
     pending_shift: AtomicI64,
-    pub error: Mutex<Option<String>>,
     pub timeline: Timeline,
 }
 
@@ -81,9 +80,10 @@ struct Handler {
     last: Option<i64>,
     thumbnail: Option<PathBuf>,
     frames: u64,
+    crop: Option<(u32, u32, u32, u32)>,
 }
 
-type Flags = (Mutex<Option<Options>>, Arc<Control>, Option<(u32, u32)>);
+type Flags = (Mutex<Option<Options>>, Arc<Control>, Option<(u32, u32, u32, u32)>);
 
 impl GraphicsCaptureApiHandler for Handler {
     type Flags = Arc<Flags>;
@@ -106,7 +106,7 @@ impl GraphicsCaptureApiHandler for Handler {
             .bitrate(192_000)
             .disabled(options.mixer.is_none());
         let mut encoder = VideoEncoder::new(video, audio, ContainerSettingsBuilder::new(), &options.path)?;
-        if let Some((x, y)) = crop {
+        if let Some((x, y, _, _)) = crop {
             encoder.set_crop_origin(*x, *y);
         }
 
@@ -118,6 +118,7 @@ impl GraphicsCaptureApiHandler for Handler {
             last: None,
             thumbnail: Some(options.thumbnail),
             frames: 0,
+            crop: *crop,
         })
     }
 
@@ -163,19 +164,22 @@ impl GraphicsCaptureApiHandler for Handler {
         // A preview picture, taken a few frames in so it is not a half-drawn first frame.
         if self.frames == 8 {
             if let Some(path) = self.thumbnail.take() {
-                let _ = save_thumbnail(frame, &path);
+                let _ = save_thumbnail(frame, &path, self.crop);
             }
         }
         Ok(())
     }
 }
 
-fn save_thumbnail(frame: &mut Frame, path: &Path) -> anyhow::Result<()> {
-    let mut buffer = frame.buffer()?;
+fn save_thumbnail(frame: &mut Frame, path: &Path, crop: Option<(u32, u32, u32, u32)>) -> anyhow::Result<()> {
+    let buffer = match crop {
+        Some((x, y, w, h)) => frame.buffer_crop(x, y, x + w, y + h)?,
+        None => frame.buffer()?,
+    };
     let (w, h) = (buffer.width(), buffer.height());
-    let raw = buffer.as_nopadding_buffer()?.to_vec();
+    let mut scratch = Vec::new();
     // BGRA to RGBA.
-    let mut rgba = raw;
+    let mut rgba = buffer.as_nopadding_buffer(&mut scratch).to_vec();
     for px in rgba.chunks_exact_mut(4) {
         px.swap(0, 2);
         px[3] = 255;
@@ -205,7 +209,7 @@ impl Recording {
         let interval = MinimumUpdateIntervalSettings::Custom(Duration::from_micros(1_000_000 / options.fps as u64));
 
         let crop = match source {
-            Source::Region { x, y, .. } => Some((x, y)),
+            Source::Region { x, y, width, height, .. } => Some((x, y, width, height)),
             _ => None,
         };
         let flags = Arc::new((Mutex::new(Some(options)), control.clone(), crop));

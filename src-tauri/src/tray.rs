@@ -1,7 +1,7 @@
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Emitter,
+    AppHandle, Manager,
 };
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
@@ -16,10 +16,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "settings" => {
-                let _ = app.emit_to("notch", "app://open", "settings");
+                let _ = crate::windows::open(app, "settings", None);
             }
             "folder" => {
-                let _ = app.emit_to("notch", "app://open", "folder");
+                let state = app.state::<crate::app::AppState>();
+                let _ = crate::app::open_folder(state);
             }
             "quit" => app.exit(0),
             _ => {}

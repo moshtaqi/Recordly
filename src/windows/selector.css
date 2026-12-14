@@ -1,0 +1,261 @@
+/* The overlay that covers a monitor while choosing what to record or capture. */
+
+html[data-window="selector"],
+html[data-window="selector"] body {
+  background: transparent !important;
+}
+
+.sel {
+  position: fixed;
+  inset: 0;
+  cursor: crosshair;
+  overflow: hidden;
+  animation: sel-in 140ms var(--ease-out) both;
+}
+
+.sel.is-screen,
+.sel--window {
+  cursor: default;
+}
+
+@keyframes sel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Screenshots are chosen on a frozen picture of the screen. */
+.sel-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sel-still.is-ready {
+  opacity: 1;
+}
+
+.sel-shade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.42);
+  transition: background 160ms var(--ease-out);
+}
+
+.sel-shade.is-screen {
+  background: rgb(0 0 0 / 0.3);
+}
+
+.sel.is-screen:hover .sel-shade {
+  background: rgb(0 0 0 / 0.14);
+}
+
+/* The chosen area stays clear; everything around it is dimmed by one huge shadow. */
+.sel-cut {
+  position: absolute;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.9);
+}
+
+/* Four panels dim everything around the chosen area. A huge box-shadow would be simpler, but
+   it does not draw in a transparent WebView2 window. */
+.sel-dim {
+  position: absolute;
+  background: rgb(0 0 0 / 0.42);
+  pointer-events: none;
+}
+
+.sel.is-dragging .sel-cut,
+.sel-cut.is-window {
+  transition: none;
+}
+
+.sel-cut.is-window {
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.85);
+  border-radius: 8px;
+}
+
+.sel-size {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  max-width: min(520px, 90vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.86);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.sel-size.is-inside {
+  bottom: auto;
+  top: 10px;
+}
+
+.sel-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+
+.sel-handle--n { left: 50%; top: 0; cursor: ns-resize; }
+.sel-handle--s { left: 50%; top: 100%; cursor: ns-resize; }
+.sel-handle--e { left: 100%; top: 50%; cursor: ew-resize; }
+.sel-handle--w { left: 0; top: 50%; cursor: ew-resize; }
+.sel-handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+.sel-handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.sel-handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.sel-handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+
+.sel-cut:not(.is-window) {
+  cursor: move;
+}
+
+.sel-cross {
+  position: absolute;
+  background: rgb(255 255 255 / 0.32);
+  pointer-events: none;
+}
+
+.sel-cross--h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.sel-cross--v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.sel-display {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 26px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 0.88);
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: center;
+  pointer-events: none;
+}
+
+.sel-display-name {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.sel-display-size {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.sel-bar {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  width: 240px;
+  padding: 5px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.92);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 12px 32px rgb(0 0 0 / 0.5);
+  cursor: default;
+  animation: bar-in 220ms var(--ease-out) both;
+}
+
+@keyframes bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.sel-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  border-radius: 9px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition:
+    background 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+.sel-btn:hover {
+  background: var(--raise-3);
+  color: var(--text);
+}
+
+.sel-btn--primary {
+  background: var(--white);
+  color: #000;
+  font-weight: 600;
+}
+
+.sel-btn--primary:hover {
+  background: #e8e8ea;
+  color: #000;
+}
+
+.sel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #000;
+}
+
+.sel-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.86);
+  box-shadow: inset 0 0 0 1px var(--line);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.sel-hint kbd {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--raise-4);
+  color: var(--text-2);
+}
+
+.sel-hint-dim {
+  color: var(--text-3);
+}

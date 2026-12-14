@@ -5,18 +5,20 @@ import { inApp } from "./ui/bridge";
 import "./ui/theme.css";
 
 const Notch = lazy(() => import("./windows/Notch"));
+const Selector = lazy(() => import("./windows/Selector"));
 
 /** Each window loads the same page and picks its screen from its label (or `?window=` in a browser). */
 const name = inApp ? getCurrentWindow().label.split("-")[0] : (new URLSearchParams(location.search).get("window") ?? "notch");
 
 const screens: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> = {
   notch: Notch,
+  selector: Selector,
 };
 
 const Screen = screens[name] ?? Notch;
 document.documentElement.dataset.window = name;
 // In a plain browser, stand in for a desktop so the black notch has something to sit on.
-if (!inApp) document.body.style.background = "linear-gradient(160deg, #8a8f99, #c9ccd2)";
+if (!inApp && name === "notch") document.body.style.background = "linear-gradient(160deg, #8a8f99, #c9ccd2)";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

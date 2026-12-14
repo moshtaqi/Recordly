@@ -43,10 +43,6 @@ impl Timeline {
         self.state.lock().paused_at.map(|at| at.elapsed())
     }
 
-    pub fn is_paused(&self) -> bool {
-        self.state.lock().paused_at.is_some()
-    }
-
     /// Recording time in milliseconds, or None before the first frame or while paused.
     pub fn now_ms(&self) -> Option<f64> {
         let s = self.state.lock();

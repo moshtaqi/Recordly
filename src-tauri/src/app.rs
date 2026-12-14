@@ -107,6 +107,10 @@ impl AppState {
         self.settings.lock().clone()
     }
 
+    pub fn is_recording(&self) -> bool {
+        matches!(*self.phase.lock(), Phase::Recording | Phase::Paused)
+    }
+
     pub fn is_busy(&self) -> bool {
         !matches!(*self.phase.lock(), Phase::Idle)
     }
@@ -168,8 +172,15 @@ pub struct SelectorInfo {
     still: Option<String>,
 }
 
+/// Window creation deadlocks inside a synchronous command on Windows, so this one is async.
 #[tauri::command]
-pub fn rec_pick(app: AppHandle, state: State<'_, AppState>, kind: PickKind) -> Result<(), String> {
+pub async fn rec_pick(app: AppHandle, kind: PickKind) -> Result<(), String> {
+    pick(&app, kind)
+}
+
+pub fn pick(app: &AppHandle, kind: PickKind) -> Result<(), String> {
+    let app = app.clone();
+    let state = app.state::<AppState>();
     if state.is_busy() {
         return Ok(());
     }
@@ -499,6 +510,6 @@ pub fn copy_file(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn open_window(app: AppHandle, name: String, path: Option<String>) -> Result<(), String> {
+pub async fn open_window(app: AppHandle, name: String, path: Option<String>) -> Result<(), String> {
     crate::windows::open(&app, &name, path.as_deref()).map_err(|e| e.to_string())
 }

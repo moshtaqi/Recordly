@@ -12,7 +12,6 @@ use std::{
         mpsc, Arc,
     },
     thread::{self, JoinHandle},
-    time::Instant,
 };
 
 use parking_lot::Mutex;

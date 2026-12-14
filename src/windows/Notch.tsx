@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   defaultSettings,
+  inApp,
   fileName,
   formatBytes,
   formatTime,
@@ -31,6 +32,7 @@ import {
   IconTrash,
   IconWindow,
 } from "../ui/icons";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { notchPath } from "../ui/notchPath";
 import { prefersReducedMotion, Spring } from "../ui/spring";
 import "./notch.css";
@@ -231,7 +233,7 @@ function Menu({ settings, onSettings }: { settings: Settings; onSettings: (s: Se
         <Tile icon={<IconScreen size={22} />} label="Screen" hint="Record a display" onClick={() => invoke("rec_pick", { kind: "screen" })} />
         <Tile icon={<IconRegion size={22} />} label="Region" hint="Drag an area" onClick={() => invoke("rec_pick", { kind: "region" })} />
         <Tile icon={<IconWindow size={22} />} label="Window" hint="Follow one app" onClick={() => invoke("rec_pick", { kind: "window" })} />
-        <Tile icon={<IconCamera size={22} />} label="Screenshot" hint="Capture and mark up" onClick={() => invoke("shot_pick")} />
+        <Tile icon={<IconCamera size={22} />} label="Screenshot" hint="Capture and mark up" onClick={() => invoke("rec_pick", { kind: "shot" })} />
       </div>
       <div className="menu-foot">
         <div className="chips">
@@ -345,7 +347,7 @@ function Saved({ item, onClose }: { item: SavedItem; onClose: () => void }) {
   return (
     <div className="saved">
       <button className="saved-thumb" onClick={() => invoke("open_path", { path: item.path })} title="Open">
-        {item.thumb ? <img src={item.thumb} alt="" /> : <span className="saved-thumb-empty" />}
+        {item.thumb ? <img src={inApp ? convertFileSrc(item.thumb) : item.thumb} alt="" /> : <span className="saved-thumb-empty" />}
         {video && item.durationMs !== undefined && <span className="saved-duration num">{formatTime(item.durationMs)}</span>}
       </button>
       <div className="saved-main">
