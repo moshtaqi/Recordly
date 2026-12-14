@@ -210,6 +210,9 @@ export default function Notch() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const sp = useRef<null | Record<"x" | "y" | "w" | "h" | "r" | "t1x" | "t1y" | "t2x" | "t2y", Spring>>(null);
   const goo = mode === "drag" || flying;
+  // Read inside the frame loop, which is created once.
+  const gooRef = useRef(goo);
+  gooRef.current = goo;
 
   const draw = useCallback(
     (tgt: Box) => {
@@ -219,11 +222,13 @@ export default function Notch() {
       const path = shapeRef.current;
       if (path) {
         path.setAttribute("d", roundedPath(cur));
-        // Squash and stretch along the direction of travel, like a drop of ink.
-        const vx = s.x.velocity;
-        const vy = s.y.velocity;
+        // Squash and stretch along the direction of travel, only while it is dragged or thrown.
+        // The centre's speed is used, not the corner's: opening on the bottom or right edge moves
+        // the corner as the panel grows, and that must not read as travel.
+        const vx = s.x.velocity + s.w.velocity / 2;
+        const vy = s.y.velocity + s.h.velocity / 2;
         const speed = Math.hypot(vx, vy);
-        const k = Math.min(0.1, speed / 14000);
+        const k = gooRef.current ? Math.min(0.1, speed / 14000) : 0;
         if (k > 0.01) {
           const a = (Math.atan2(vy, vx) * 180) / Math.PI;
           const cx = cur.x + cur.w / 2;
@@ -247,7 +252,7 @@ export default function Notch() {
         const p: [number, number] = [tx.value, ty.value];
         const lag = Math.hypot(p[0] - cx, p[1] - cy);
         // Drops only show while they trail behind; caught up, they melt back into the body.
-        const rad = Math.max(0, Math.min(Math.max(bodyR, 6) * f, lag * 0.3));
+        const rad = gooRef.current ? Math.max(0, Math.min(Math.max(bodyR, 6) * f, lag * 0.3)) : 0;
         if (c) {
           c.setAttribute("cx", p[0].toFixed(2));
           c.setAttribute("cy", p[1].toFixed(2));

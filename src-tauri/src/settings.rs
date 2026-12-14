@@ -58,7 +58,7 @@ pub fn data_dir() -> PathBuf {
 
 pub fn load() -> Settings {
     let path = data_dir().join("settings.json");
-    let mut s: Settings = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let mut s: Settings = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()).unwrap_or_default();
     if s.folder.trim().is_empty() {
         s.folder = default_folder().to_string_lossy().into_owned();
     }
