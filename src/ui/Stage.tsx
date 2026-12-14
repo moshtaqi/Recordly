@@ -25,6 +25,8 @@ interface Props {
   /** Fit inside the available space, never above 100% unless zoomed. */
   zoom?: number;
   className?: string;
+  /** Drawn over everything, for example recorded clicks and keys. */
+  overlay?: (ctx: CanvasRenderingContext2D) => void;
 }
 
 type Drag =
@@ -78,7 +80,9 @@ export function Stage(p: Props) {
     if (!c || !p.source) return;
     const ctx = c.getContext("2d")!;
     render(ctx, p.source, p.width, p.height, p.anns, { t: p.t, skip: editing ?? undefined }, scratch.current);
-  }, [p.source, p.frame, p.anns, p.t, p.width, p.height, editing]);
+    p.overlay?.(ctx);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.source, p.frame, p.anns, p.t, p.width, p.height, editing, p.overlay]);
 
   const ctx = () => canvas.current!.getContext("2d")!;
 

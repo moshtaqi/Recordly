@@ -4,6 +4,7 @@ mod clipboard;
 mod displays;
 mod files;
 mod input;
+mod media;
 mod notch;
 mod recorder;
 mod settings;
@@ -15,7 +16,7 @@ mod windows;
 
 use std::sync::Arc;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 pub fn run() {
     let notch_state = Arc::new(notch::NotchState::default());
@@ -57,13 +58,38 @@ pub fn run() {
             files::sibling_name,
             files::file_exists,
             files::read_sidecar,
+            media::list_media,
+            media::trash_media,
+            media::pick_folder,
+            media::app_version,
         ])
         .setup(move |app| {
             let window = app.get_webview_window("notch").expect("the notch window is declared in tauri.conf.json");
             notch::place(&window)?;
             notch::watch(app.handle().clone(), notch_state.clone());
             tray::create(app.handle())?;
-            shortcuts::apply(app.handle());
+            let problems = shortcuts::apply(app.handle());
+            // Messages wait until the notch page is listening. The first run also says where the app lives,
+            // and saving settings marks it as seen.
+            let first_run = !settings::data_dir().join("settings.json").exists() && !std::env::args().any(|a| a == "--background");
+            if first_run || !problems.is_empty() {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(1400));
+                    let s = handle.state::<app::AppState>().settings();
+                    let text = if first_run {
+                        let _ = settings::save(&s);
+                        if problems.iter().any(|p| p.starts_with(&s.shortcut.replace('+', " + "))) {
+                            "Notch Recorder is ready. Point at the top of the screen to open it.".to_string()
+                        } else {
+                            format!("Notch Recorder is ready. Point at the top of the screen, or press {}.", s.shortcut.replace('+', " + "))
+                        }
+                    } else {
+                        problems.join(" ")
+                    };
+                    let _ = handle.emit("app://message", text);
+                });
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

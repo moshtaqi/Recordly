@@ -78,7 +78,7 @@ export const defaultSettings: Settings = {
   systemAudio: true,
   showInput: true,
   countdown: 3,
-  shortcut: "Alt+Shift+R",
+  shortcut: "Alt+Shift+N",
   screenshotShortcut: "Alt+Shift+S",
   hideNotchWhenIdle: false,
   launchAtLogin: false,

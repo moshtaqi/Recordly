@@ -60,6 +60,7 @@ export default function Notch() {
   const [saved, setSaved] = useState<SavedItem | null>(null);
   const [settings, setSettings] = useState<Settings>(defaultSettings);
   const [hovered, setHovered] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
   const [elapsed, setElapsed] = useState(0);
 
@@ -78,6 +79,7 @@ export default function Notch() {
         setOpened(false);
       }),
       listen<Settings>("settings://changed", setSettings),
+      listen<string>("app://message", setMessage),
     ];
     // Preview mode: `?demo=menu|rec|saved` shows a state without the app.
     const demo = new URLSearchParams(location.search).get("demo");
@@ -203,9 +205,10 @@ export default function Notch() {
   }, [mode, draw, wide]);
 
   const shape = shapeOf(mode);
+  const hidden = mode === "rest" && settings.hideNotchWhenIdle && !hovered;
 
   return (
-    <div className="notch-canvas" style={{ width: CANVAS }}>
+    <div className={`notch-canvas${hidden ? " is-hidden" : ""}`} style={{ width: CANVAS }}>
       <svg className="notch-shape" width={CANVAS} height={340} aria-hidden="true">
         <path ref={pathRef} />
       </svg>
@@ -219,6 +222,20 @@ export default function Notch() {
           {mode === "saved" && saved && <Saved item={saved} onClose={() => setSaved(null)} />}
         </div>
       </div>
+      {message && <Message text={message} top={shape.h + 10} onDone={() => setMessage(null)} />}
+    </div>
+  );
+}
+
+/** A problem worth telling, such as a missing microphone, shown under the notch for a few seconds. */
+function Message({ text, top, onDone }: { text: string; top: number; onDone: () => void }) {
+  useEffect(() => {
+    const id = setTimeout(onDone, 5200);
+    return () => clearTimeout(id);
+  }, [text, onDone]);
+  return (
+    <div className="notch-message" style={{ top }} role="status">
+      {text}
     </div>
   );
 }

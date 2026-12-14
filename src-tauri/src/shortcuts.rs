@@ -8,7 +8,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::app::{AppState, PickKind};
 
-pub fn apply(app: &AppHandle) {
+/// Registers both shortcuts and returns a plain sentence for each one that could not be used.
+pub fn apply(app: &AppHandle) -> Vec<String> {
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
     let s = app.state::<AppState>().settings();
@@ -27,10 +28,10 @@ pub fn apply(app: &AppHandle) {
                     let _ = app.emit_to("notch", "notch://toggle", ());
                 }
             }) {
-                problems.push(format!("{} is taken by another app ({e})", s.shortcut));
+                { eprintln!("shortcut {}: {e}", s.shortcut); problems.push(format!("{} is already used by another app, so open the notch by pointing at it, or pick another shortcut in Settings.", s.shortcut.replace('+', " + "))); }
             }
         }
-        Err(e) => problems.push(format!("{} is not a valid shortcut ({e})", s.shortcut)),
+        Err(_) => problems.push(format!("{} is not a shortcut this app can use. Pick another in Settings.", s.shortcut)),
     }
 
     match Shortcut::from_str(&s.screenshot_shortcut) {
@@ -44,14 +45,18 @@ pub fn apply(app: &AppHandle) {
                     });
                 }
             }) {
-                problems.push(format!("{} is taken by another app ({e})", s.screenshot_shortcut));
+                { eprintln!("shortcut {}: {e}", s.screenshot_shortcut); problems.push(format!("{} is already used by another app. Pick another screenshot shortcut in Settings.", s.screenshot_shortcut.replace('+', " + "))); }
             }
         }
-        Err(e) => problems.push(format!("{} is not a valid shortcut ({e})", s.screenshot_shortcut)),
+        Err(_) => problems.push(format!("{} is not a shortcut this app can use. Pick another in Settings.", s.screenshot_shortcut)),
     }
 
-    for p in problems {
-        eprintln!("shortcut: {p}");
-        let _ = app.emit("app://message", format!("Shortcut unavailable: {p}"));
+    problems
+}
+
+/// Re-applies the shortcuts after a settings change and says straight away if one is taken.
+pub fn reapply(app: &AppHandle) {
+    for p in apply(app) {
+        let _ = app.emit("app://message", p);
     }
 }

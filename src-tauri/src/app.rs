@@ -152,10 +152,14 @@ pub fn settings_get(state: State<'_, AppState>) -> Settings {
 
 #[tauri::command]
 pub fn settings_set(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> Result<(), String> {
+    let before = state.settings();
+    if before.launch_at_login != settings.launch_at_login {
+        crate::media::set_launch_at_login(settings.launch_at_login)?;
+    }
     settings::save(&settings).map_err(|e| format!("Could not save settings: {e}"))?;
     *state.settings.lock() = settings.clone();
     let _ = app.emit("settings://changed", settings);
-    crate::shortcuts::apply(&app);
+    crate::shortcuts::reapply(&app);
     Ok(())
 }
 
@@ -373,7 +377,7 @@ fn start(app: &AppHandle, source: Source, width: u32, height: u32, origin: (i32,
     }
     state.mic_muted.store(false, Ordering::Relaxed);
 
-    let thumbnail = settings::data_dir().join("thumbs").join(format!("{}.png", chrono::Local::now().format("%Y%m%d%H%M%S%3f")));
+    let thumbnail = crate::media::thumb_for(&path);
     let recording = Recording::start(
         source,
         Options { path, fps: s.fps, cursor: s.cursor, width, height, mixer, thumbnail: thumbnail.clone() },

@@ -27,7 +27,7 @@ impl Default for Settings {
             system_audio: true,
             show_input: true,
             countdown: 3,
-            shortcut: "Alt+Shift+R".into(),
+            shortcut: "Alt+Shift+N".into(),
             screenshot_shortcut: "Alt+Shift+S".into(),
             hide_notch_when_idle: false,
             launch_at_login: false,
