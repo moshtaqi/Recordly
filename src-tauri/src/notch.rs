@@ -14,7 +14,7 @@ use windows::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST},
     UI::{
-        Shell::{SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN},
+        Shell::{SHQueryUserNotificationState, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN},
         WindowsAndMessaging::{
             GetClassNameW, GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowLongPtrW, GetWindowThreadProcessId, IsZoomed, SetWindowDisplayAffinity, SetWindowLongPtrW,
             GWL_EXSTYLE, WS_EX_NOACTIVATE,
@@ -111,7 +111,7 @@ fn fullscreen_in_front() -> Option<bool> {
             return Some(false);
         }
         if let Ok(state) = SHQueryUserNotificationState() {
-            if state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE || state == QUNS_BUSY {
+            if state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE {
                 return Some(true);
             }
         }

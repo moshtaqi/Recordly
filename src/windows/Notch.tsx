@@ -38,11 +38,11 @@ import { isSide, metaballNeck, nearestDock, placeOnEdge, roundedPath, type Area,
 import { prefersReducedMotion, Spring } from "../ui/spring";
 import "./notch.css";
 
-type Mode = "rest" | "peek" | "menu" | "countdown" | "rec" | "recMenu" | "saving" | "saved" | "drag";
+type Mode = "rest" | "peek" | "menu" | "countdown" | "rec" | "recMenu" | "saving" | "saved" | "drag" | "stowed";
 type Size = { w: number; h: number; r: number };
 
 /** Sizes along a top or bottom edge. On a side edge the thin states turn upright and the menu becomes a column. */
-const SIZES: Record<Exclude<Mode, "drag">, Size> = {
+const SIZES: Record<Exclude<Mode, "drag" | "stowed">, Size> = {
   rest: { w: 46, h: 8, r: 4 },
   peek: { w: 58, h: 10, r: 5 },
   menu: { w: 468, h: 172, r: 26 },
@@ -59,6 +59,23 @@ const SIDE: Partial<Record<Mode, Size>> = {
 };
 /** While dragged the pill gathers into a drop. */
 const DROP = 20;
+/** The round close button tucked into the panel's corner. */
+const CLOSE_R = 12;
+/** The gap cut around it, so it reads as a separate button sitting in a notch of the panel. */
+const CLOSE_GAP = 4;
+
+/**
+ * Where the close button sits on a panel: on the corner that faces away from the screen edge, so it
+ * never lands off screen. Top-left for a bar on the bottom or right, top-right on the left, and
+ * bottom-left when the bar hangs from the top.
+ */
+function closeCenter(b: { x: number; y: number; w: number; h: number }, edge: Edge): [number, number] {
+  const inset = 2;
+  if (edge === "top") return [b.x + inset, b.y + b.h - inset];
+  if (edge === "left") return [b.x + b.w - inset, b.y + inset];
+  return [b.x + inset, b.y + inset];
+}
+
 /** How long the pointer rests on the pill before it opens. */
 const DWELL = 260;
 
@@ -78,6 +95,8 @@ export default function Notch() {
   const [work, setWork] = useState<Area | null>(null);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [flying, setFlying] = useState(false);
+  // Closed with the X: tucked away in the tray until the tray icon or the shortcut brings it back.
+  const [stowed, setStowed] = useState(false);
 
   // --- Wiring to the Rust side -------------------------------------------------------------
   useEffect(() => {
@@ -86,7 +105,17 @@ export default function Notch() {
     else setWork(previewWork());
     const offs = [
       listen<boolean>("notch://hover", setHovered),
-      listen<null>("notch://toggle", () => setOpened((o) => !o)),
+      listen<null>("notch://toggle", () => {
+        setStowed((was) => {
+          if (was) setOpened(true);
+          else setOpened((o) => !o);
+          return false;
+        });
+      }),
+      listen<null>("notch://show", () => {
+        setStowed(false);
+        setOpened(true);
+      }),
       listen<boolean>("notch://fullscreen", setFullscreen),
       listen<RecState>("rec://state", (s) => {
         setRec(s);
@@ -160,6 +189,7 @@ export default function Notch() {
   const busy = rec.phase === "recording" || rec.phase === "paused";
   const mode: Mode = useMemo(() => {
     if (drag) return "drag";
+    if (stowed && rec.phase === "idle" && !saved) return "stowed";
     if (rec.phase === "countdown") return "countdown";
     if (rec.phase === "saving") return "saving";
     if (busy) return engaged || opened ? "recMenu" : "rec";
@@ -167,11 +197,11 @@ export default function Notch() {
     if (rec.phase === "selecting") return "rest";
     if (settings.barMode === "open" || engaged || opened) return "menu";
     return peek ? "peek" : "rest";
-  }, [drag, rec.phase, busy, engaged, opened, saved, peek, settings.barMode]);
+  }, [drag, stowed, rec.phase, busy, engaged, opened, saved, peek, settings.barMode]);
 
   // Full-screen videos and games push the bar aside unless it is needed to stop a recording.
   // "Hidden" keeps it out of sight until the shortcut or the tray asks for it.
-  const away = (fullscreen && !busy && rec.phase !== "countdown" && !opened) || (settings.barMode === "hidden" && mode === "rest");
+  const away = mode === "stowed" || (fullscreen && !busy && rec.phase !== "countdown" && !opened) || (settings.barMode === "hidden" && mode === "rest");
   useEffect(() => {
     if (fullscreen && !busy) setOpened(false);
   }, [fullscreen, busy]);
@@ -191,14 +221,20 @@ export default function Notch() {
   const edge = settings.dockEdge;
   const side = isSide(edge);
   const wide = mode === "saved" && saved?.kind === "image";
-  const sizeOf = (m: Exclude<Mode, "drag">): Size => {
+  const sizeOf = (m: Exclude<Mode, "drag" | "stowed">): Size => {
     const base = (side && SIDE[m]) || SIZES[m];
     return m === "saved" && wide ? { ...base, w: 548 } : base;
   };
   const target: Box | null = useMemo(() => {
     if (!work) return null;
     if (drag) return { x: drag.x - DROP / 2, y: drag.y - DROP / 2, w: DROP, h: DROP, r: DROP / 2 };
-    const s = sizeOf(mode as Exclude<Mode, "drag">);
+    if (mode === "stowed") {
+      // Closing folds the panel into its close button, which then fades away.
+      const m = sizeOf("menu");
+      const [cx, cy] = closeCenter(placeOnEdge(work, edge, settings.dockOffset, m.w, m.h, m.r), edge);
+      return { x: cx - CLOSE_R, y: cy - CLOSE_R, w: CLOSE_R * 2, h: CLOSE_R * 2, r: CLOSE_R };
+    }
+    const s = sizeOf(mode as Exclude<Mode, "drag" | "stowed">);
     return placeOnEdge(work, edge, settings.dockOffset, s.w, s.h, s.r);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [work, drag, mode, edge, settings.dockOffset, side, wide]);
@@ -208,7 +244,12 @@ export default function Notch() {
   const trailRefs = [useRef<SVGCircleElement>(null), useRef<SVGCircleElement>(null)];
   const neckRefs = [useRef<SVGPathElement>(null), useRef<SVGPathElement>(null)];
   const wrapRef = useRef<HTMLDivElement>(null);
-  const sp = useRef<null | Record<"x" | "y" | "w" | "h" | "r" | "t1x" | "t1y" | "t2x" | "t2y", Spring>>(null);
+  const sp = useRef<null | Record<"x" | "y" | "w" | "h" | "r" | "t1x" | "t1y" | "t2x" | "t2y" | "close", Spring>>(null);
+  const closeCircleRef = useRef<SVGCircleElement>(null);
+  const biteRef = useRef<SVGCircleElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const edgeRef = useRef(settings.dockEdge);
+  edgeRef.current = settings.dockEdge;
   const goo = mode === "drag" || flying;
   // Read inside the frame loop, which is created once.
   const gooRef = useRef(goo);
@@ -262,6 +303,24 @@ export default function Notch() {
         prev = p;
         prevR = rad;
       });
+      // The close button rides on the corner of the moving panel and grows in once it has opened.
+      const cr = Math.max(0, s.close.value);
+      const [bx, by] = closeCenter(cur, edgeRef.current);
+      for (const [el, rr] of [
+        [closeCircleRef.current, cr],
+        [biteRef.current, cr > 0.5 ? cr + CLOSE_GAP : 0],
+      ] as const) {
+        if (!el) continue;
+        el.setAttribute("cx", bx.toFixed(2));
+        el.setAttribute("cy", by.toFixed(2));
+        el.setAttribute("r", rr.toFixed(2));
+      }
+      const btn = closeBtnRef.current;
+      if (btn) {
+        btn.style.transform = `translate(${bx - CLOSE_R}px, ${by - CLOSE_R}px) scale(${Math.min(1, cr / CLOSE_R)})`;
+        btn.style.opacity = String(Math.min(1, cr / CLOSE_R));
+      }
+
       // Panel content sits at its final place; it is revealed through the moving shape.
       const wrap = wrapRef.current;
       if (wrap) {
@@ -295,6 +354,7 @@ export default function Notch() {
         t1y: new Spring(cy),
         t2x: new Spring(cx),
         t2y: new Spring(cy),
+        close: new Spring(0),
       };
     }
     const s = sp.current;
@@ -325,13 +385,18 @@ export default function Notch() {
     s.w.target = target.w;
     s.h.target = target.h;
     s.r.target = target.r;
+    s.close.target = mode === "menu" ? CLOSE_R : 0;
+    s.close.response = mode === "menu" ? 0.34 : 0.16;
+    s.close.damping = mode === "menu" ? 0.82 : 1;
 
     const canvas = { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight };
     const hitFor = (b: Box) => {
       if (away) return { x: 0, y: 0, width: 0, height: 0 };
       if (mode === "drag") return canvas;
       // The resting pill is thin; its hover target is not.
-      const pad = mode === "rest" || mode === "peek" ? 12 : 0;
+      // The resting pill is thin, so its hover target is wider; an open panel also takes the
+      // close button that sits on its corner.
+      const pad = mode === "rest" || mode === "peek" ? 12 : mode === "menu" ? CLOSE_R + CLOSE_GAP : 0;
       return { x: b.x - pad, y: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2 };
     };
     const union = (a: Box, b: Box): Box => {
@@ -431,15 +496,23 @@ export default function Notch() {
   const vertical = side && mode === "menu";
 
   return (
-    <div className={`overlay edge-${edge}${away ? " is-away" : ""}${drag ? " is-dragging" : ""}`}>
+    <div className={`overlay edge-${edge}${away ? " is-away" : ""}${mode === "stowed" ? " is-stowed" : ""}${drag ? " is-dragging" : ""}`}>
       <svg className="bar-svg" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          {/* The notch the close button sits in: a circle cut out of the panel's corner. */}
+          <mask id="bite" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <rect width="100%" height="100%" fill="#fff" />
+            <circle ref={biteRef} r="0" fill="#000" />
+          </mask>
+        </defs>
         {/* One group, so the outline glow wraps the body, its drops and the necks between them as a single shape. */}
         <g className={`bar-body${goo ? " is-goo" : ""}`}>
           <circle ref={trailRefs[1]} r="0" />
           <path ref={neckRefs[1]} />
           <circle ref={trailRefs[0]} r="0" />
           <path ref={neckRefs[0]} />
-          <path ref={shapeRef} />
+          <path ref={shapeRef} mask="url(#bite)" />
+          <circle ref={closeCircleRef} r="0" className="close-disc" />
         </g>
       </svg>
 
@@ -463,6 +536,23 @@ export default function Notch() {
           {mode === "saved" && saved && <Saved item={saved} onClose={() => setSaved(null)} />}
         </div>
       </div>
+      <button
+        ref={closeBtnRef}
+        className="bar-close"
+        aria-label="Hide to the tray"
+        title="Hide to the tray"
+        tabIndex={mode === "menu" ? 0 : -1}
+        style={{ pointerEvents: mode === "menu" ? "auto" : "none" }}
+        onClick={() => {
+          setOpened(false);
+          setEngaged(false);
+          setStowed(true);
+        }}
+        onPointerEnter={() => closeCircleRef.current?.classList.add("is-hot")}
+        onPointerLeave={() => closeCircleRef.current?.classList.remove("is-hot")}
+      >
+        <IconClose size={11} />
+      </button>
       {message && <Message text={message} box={target} edge={edge} onDone={() => setMessage(null)} />}
     </div>
   );

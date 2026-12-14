@@ -8,6 +8,13 @@
     transform 0.42s var(--ease-out);
 }
 
+/* Closed with the X: the panel first folds into its close button, then the button fades out. */
+.overlay.is-stowed {
+  transition:
+    opacity 0.26s var(--ease-out) 0.2s,
+    transform 0.3s var(--ease-out) 0.2s;
+}
+
 /* Stepping aside: it fades and sinks a few pixels into its edge. */
 .overlay.is-away {
   opacity: 0;
@@ -45,6 +52,43 @@
 .bar-content {
   position: absolute;
   touch-action: none;
+}
+
+/* The close button: a small black disc in a notch of the panel's corner. The disc is drawn in the
+   SVG so it shares the panel's outline; this button only carries the X and the click. */
+.bar-close {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-2);
+  opacity: 0;
+  transform-origin: 12px 12px;
+  transition: color 0.16s var(--ease-out);
+}
+
+.bar-close:hover {
+  color: var(--text);
+}
+
+.bar-close:active svg {
+  transform: scale(0.85);
+}
+
+.bar-close svg {
+  transition: transform 0.12s var(--ease-out);
+}
+
+.close-disc {
+  transition: fill 0.16s var(--ease-out);
+}
+
+.close-disc.is-hot {
+  fill: #1c1c1e;
 }
 
 .mode-rest,
