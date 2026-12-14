@@ -6,6 +6,7 @@ mod files;
 mod input;
 mod media;
 mod notch;
+mod ocr;
 mod recorder;
 mod settings;
 mod shortcuts;
@@ -64,6 +65,8 @@ pub fn run() {
             media::trash_media,
             media::pick_folder,
             media::app_version,
+            ocr::ocr_read,
+            clipboard::copy_text,
         ])
         .setup(move |app| {
             let window = app.get_webview_window("notch").expect("the notch window is declared in tauri.conf.json");
@@ -72,6 +75,16 @@ pub fn run() {
             tray::create(app.handle())?;
             let problems = shortcuts::apply(app.handle());
             syskeys::start(app.handle().clone(), app.state::<app::AppState>().settings().system_keys);
+            // `--markup <picture>` opens a picture straight into markup.
+            let args: Vec<String> = std::env::args().collect();
+            if let Some(i) = args.iter().position(|a| a == "--markup") {
+                if let Some(path) = args.get(i + 1).cloned() {
+                    let handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        let _ = windows::open(&handle, "markup", Some(&path));
+                    });
+                }
+            }
             // Messages wait until the notch page is listening. The first run also says where the app lives,
             // and saving settings marks it as seen.
             let first_run = !settings::data_dir().join("settings.json").exists() && !std::env::args().any(|a| a == "--background");

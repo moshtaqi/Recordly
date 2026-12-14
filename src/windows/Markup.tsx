@@ -4,10 +4,23 @@ import { History, render, type Ann, type Tool } from "../ui/annotate";
 import { fileName, inApp, invoke, listen } from "../ui/bridge";
 import { TitleBar, useToast } from "../ui/chrome";
 import { canvasPng, copyPng, pathFromQuery, readBytes, writeBytes } from "../ui/files";
-import { IconCopy, IconDownload, IconPin } from "../ui/icons";
+import { IconCopy, IconDownload, IconPin, IconScanText } from "../ui/icons";
 import { Stage } from "../ui/Stage";
 import { Toolbar, toolForKey } from "../ui/Toolbar";
 import "./markup.css";
+
+interface OcrWord {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+interface Reading {
+  lines: { text: string; words: OcrWord[] }[];
+  language: string;
+  rightToLeft: boolean;
+}
 
 /** Marks up a screenshot: arrows, boxes, text, steps, blur and spotlight, then copy or save. */
 export default function Markup() {
@@ -23,6 +36,10 @@ export default function Markup() {
   const [, bump] = useState(0);
   const history = useRef(new History());
   const [toast, showToast] = useToast();
+  // Text found in the picture. "Text" mode shows it over the picture to select and copy.
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [textMode, setTextMode] = useState(false);
+  const [readingBusy, setReadingBusy] = useState(false);
 
   // A new screenshot can be sent to an open markup window.
   useEffect(() => listen<string>("file://open", (p) => setPath(p)), []);
@@ -33,6 +50,8 @@ export default function Markup() {
     setImage(null);
     setAnns([]);
     setSavedTo(null);
+    setReading(null);
+    setTextMode(false);
     history.current = new History();
     readBytes(path)
       .then((buf) => createImageBitmap(new Blob([buf])))
@@ -98,6 +117,50 @@ export default function Markup() {
     }
   }, [flatten, path, savedTo, showToast]);
 
+  const allText = reading ? reading.lines.map((l) => l.text).join("\n") : "";
+
+  const copyText = useCallback(
+    async (text: string) => {
+      try {
+        if (inApp) await invoke("copy_text", { text });
+        else await navigator.clipboard.writeText(text);
+        showToast("Text copied");
+      } catch (e) {
+        showToast(String(e));
+      }
+    },
+    [showToast],
+  );
+
+  /** Reads the text once, then shows it over the picture. */
+  const toggleText = useCallback(async () => {
+    if (textMode) {
+      setTextMode(false);
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+    setSelected(null);
+    if (reading) {
+      setTextMode(true);
+      return;
+    }
+    if (!inApp) return;
+    setReadingBusy(true);
+    try {
+      const r = await invoke<Reading>("ocr_read", { path });
+      if (!r || r.lines.length === 0) {
+        showToast("No text found in this picture");
+        return;
+      }
+      setReading(r);
+      setTextMode(true);
+    } catch (e) {
+      showToast(String(e));
+    } finally {
+      setReadingBusy(false);
+    }
+  }, [textMode, reading, path, showToast]);
+
   const pin = useCallback(async () => {
     const target = await save();
     if (target) invoke("open_window", { name: "pin", path: target });
@@ -113,23 +176,33 @@ export default function Markup() {
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
         redo();
-      } else if (mod && e.key.toLowerCase() === "c" && !window.getSelection()?.toString()) {
+      } else if (mod && e.key.toLowerCase() === "c" && window.getSelection()?.toString()) {
+        // Selected text in the picture: copy just that, as plain text.
         e.preventDefault();
-        copy();
+        copyText(window.getSelection()!.toString());
+      } else if (mod && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        if (textMode) copyText(allText);
+        else copy();
+      } else if (e.key === "Escape" && textMode) {
+        setTextMode(false);
+      } else if (mod && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        toggleText();
       } else if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
         save();
       } else if (mod && e.key.toLowerCase() === "w") {
         e.preventDefault();
         if (inApp) getCurrentWindow().close();
-      } else {
+      } else if (!textMode) {
         const t = toolForKey(e);
         if (t) setTool(t);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo, copy, save]);
+  }, [undo, redo, copy, save, copyText, textMode, allText, toggleText]);
 
   return (
     <div className="app markup">
@@ -174,6 +247,15 @@ export default function Markup() {
           onRedo={redo}
         />
         <div className="markup-actions">
+          <button
+            className={`btn btn--ghost${textMode ? " is-on" : ""}`}
+            onClick={toggleText}
+            disabled={!image || readingBusy}
+            aria-pressed={textMode}
+            data-tip="Find the text in the picture (Ctrl+T)"
+          >
+            <IconScanText size={16} /> {readingBusy ? "Reading…" : "Text"}
+          </button>
           <button className="btn btn--ghost" onClick={pin} disabled={!image} data-tip="Keep it on top of other windows" >
             <IconPin size={16} /> Pin
           </button>
@@ -203,9 +285,49 @@ export default function Markup() {
           size={size}
           selected={selected}
           onSelect={setSelected}
+          className={textMode ? "is-reading" : undefined}
+          layer={(scale) =>
+            textMode && reading ? (
+              <div className="ocr-layer" dir={reading.rightToLeft ? "rtl" : "ltr"}>
+                {reading.lines.map((line, i) => (
+                  <div className="ocr-line" key={i}>
+                    {line.words.map((w, j) => (
+                      <span
+                        key={j}
+                        className="ocr-word"
+                        style={{
+                          left: w.x * scale,
+                          top: w.y * scale,
+                          width: w.w * scale,
+                          height: w.h * scale,
+                          fontSize: Math.max(6, w.h * scale * 0.82),
+                        }}
+                      >
+                        {w.text}
+                        {j < line.words.length - 1 ? " " : ""}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : null
+          }
         />
       ) : (
         <div className="markup-empty" />
+      )}
+      {textMode && reading && (
+        <div className="ocr-bar" role="status">
+          <span className="ocr-count">
+            {reading.lines.length} {reading.lines.length === 1 ? "line" : "lines"} · drag to select
+          </span>
+          <button className="btn btn--primary" onClick={() => copyText(allText)}>
+            <IconCopy size={15} /> Copy all text
+          </button>
+          <button className="btn btn--ghost" onClick={() => setTextMode(false)}>
+            Done
+          </button>
+        </div>
       )}
       {toast}
     </div>

@@ -27,6 +27,8 @@ interface Props {
   className?: string;
   /** Drawn over everything, for example recorded clicks and keys. */
   overlay?: (ctx: CanvasRenderingContext2D) => void;
+  /** Elements laid over the picture, given the current scale from picture pixels to screen. */
+  layer?: (scale: number) => React.ReactNode;
 }
 
 type Drag =
@@ -327,6 +329,7 @@ export function Stage(p: Props) {
             onDone={finishEditing}
           />
         )}
+        {p.layer?.(scale)}
       </div>
     </div>
   );

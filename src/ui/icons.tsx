@@ -293,3 +293,10 @@ export const IconSearch = (p: P) => (
     <path d="M13 13l3.5 3.5" />
   </Svg>
 );
+
+/** Text found in a picture: lines of text inside viewfinder corners. */
+export const IconScanText = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 6.5V5a2 2 0 0 1 2-2h1.5M13.5 3H15a2 2 0 0 1 2 2v1.5M17 13.5V15a2 2 0 0 1-2 2h-1.5M6.5 17H5a2 2 0 0 1-2-2v-1.5M6.5 7.5h7M6.5 10h7M6.5 12.5h4" />
+  </Svg>
+);

@@ -102,3 +102,13 @@ pub fn copy_image_file(path: String) -> Result<(), String> {
     let img = image::open(&path).map_err(|e| e.to_string())?.to_rgba8();
     copy_image(img.as_raw(), img.width(), img.height()).map_err(|e| e.to_string())
 }
+
+/// Puts plain text on the clipboard, as UTF-16 the way Windows apps expect it.
+#[tauri::command]
+pub fn copy_text(text: String) -> Result<(), String> {
+    let mut wide: Vec<u16> = text.replace("\r\n", "\n").replace('\n', "\r\n").encode_utf16().collect();
+    wide.push(0);
+    let bytes: Vec<u8> = wide.iter().flat_map(|c| c.to_le_bytes()).collect();
+    let _open = Open::new().map_err(|e| e.to_string())?;
+    put(13, &bytes).map_err(|e| e.to_string()) // CF_UNICODETEXT
+}

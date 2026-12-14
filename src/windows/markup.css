@@ -23,3 +23,98 @@
   place-items: center;
   color: var(--text-3);
 }
+
+/* --- Text in the picture ------------------------------------------------------------------- */
+
+.markup .btn.is-on {
+  color: var(--black);
+  background: var(--text);
+}
+
+/* The picture steps back so the found words stand out. */
+.stage.is-reading .stage-canvas {
+  filter: brightness(0.62);
+  transition: filter 0.3s var(--ease-out);
+}
+
+.stage-canvas {
+  transition: filter 0.3s var(--ease-out);
+}
+
+.ocr-layer {
+  position: absolute;
+  inset: 0;
+  cursor: text;
+  user-select: text;
+  animation: ocr-in 0.32s var(--ease-out) both;
+}
+
+@keyframes ocr-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ocr-word {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  white-space: pre;
+  overflow: hidden;
+  color: transparent;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.13);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+  transition: background 0.14s var(--ease-out);
+}
+
+.ocr-word:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.ocr-word::selection {
+  color: transparent;
+  background: rgb(255 255 255 / 0.5);
+}
+
+.ocr-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--black);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 48px rgb(0 0 0 / 0.55);
+  transform: translateX(-50%);
+  animation: ocr-bar-in 0.34s var(--ease-out) both;
+}
+
+@keyframes ocr-bar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+.ocr-count {
+  margin-right: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocr-layer,
+  .ocr-bar {
+    animation: none;
+  }
+}
+
+.markup {
+  position: relative;
+}

@@ -43,6 +43,14 @@ features = [
   "Win32_System_Memory",
   "Win32_System_Ole",
   "Win32_UI_Shell",
+  "Win32_System_Com",
+  "Foundation",
+  "Foundation_Collections",
+  "Globalization",
+  "Graphics_Imaging",
+  "Media_Ocr",
+  "Storage",
+  "Storage_Streams",
 ]
 
 [profile.release]
