@@ -34,7 +34,7 @@ import {
   IconWindow,
 } from "../ui/icons";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { isSide, metaballNeck, nearestDock, placeOnEdge, roundedPath, type Area, type Box } from "../ui/dock";
+import { isSide, metaballNeck, nearestDock, placeOnEdge, roundedPath, type Area, type Box, biteFillets } from "../ui/dock";
 import { prefersReducedMotion, Spring } from "../ui/spring";
 import "./notch.css";
 
@@ -63,6 +63,8 @@ const DROP = 20;
 const CLOSE_R = 12;
 /** The gap cut around it, so it reads as a separate button sitting in a notch of the panel. */
 const CLOSE_GAP = 4;
+/** How round the two points are where the cut-out meets the panel's edge. */
+const CLOSE_FILLET = 6;
 
 /**
  * Where the close button sits on a panel: on the corner that faces away from the screen edge, so it
@@ -70,7 +72,8 @@ const CLOSE_GAP = 4;
  * bottom-left when the bar hangs from the top.
  */
 function closeCenter(b: { x: number; y: number; w: number; h: number }, edge: Edge): [number, number] {
-  const inset = 2;
+  // Well inside the corner, so the button reads as part of the panel rather than stuck onto it.
+  const inset = 11;
   if (edge === "top") return [b.x + inset, b.y + b.h - inset];
   if (edge === "left") return [b.x + b.w - inset, b.y + inset];
   return [b.x + inset, b.y + inset];
@@ -247,6 +250,7 @@ export default function Notch() {
   const sp = useRef<null | Record<"x" | "y" | "w" | "h" | "r" | "t1x" | "t1y" | "t2x" | "t2y" | "close", Spring>>(null);
   const closeCircleRef = useRef<SVGCircleElement>(null);
   const biteRef = useRef<SVGCircleElement>(null);
+  const filletRef = useRef<SVGPathElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const edgeRef = useRef(settings.dockEdge);
   edgeRef.current = settings.dockEdge;
@@ -315,6 +319,7 @@ export default function Notch() {
         el.setAttribute("cy", by.toFixed(2));
         el.setAttribute("r", rr.toFixed(2));
       }
+      filletRef.current?.setAttribute("d", cr > 0.5 ? biteFillets(cur, bx, by, cr + CLOSE_GAP, CLOSE_FILLET) : "");
       const btn = closeBtnRef.current;
       if (btn) {
         btn.style.transform = `translate(${bx - CLOSE_R}px, ${by - CLOSE_R}px) scale(${Math.min(1, cr / CLOSE_R)})`;
@@ -503,6 +508,7 @@ export default function Notch() {
           <mask id="bite" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
             <rect width="100%" height="100%" fill="#fff" />
             <circle ref={biteRef} r="0" fill="#000" />
+            <path ref={filletRef} fill="#000" />
           </mask>
         </defs>
         {/* One group, so the outline glow wraps the body, its drops and the necks between them as a single shape. */}

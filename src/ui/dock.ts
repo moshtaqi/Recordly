@@ -118,3 +118,80 @@ export function metaballNeck(c1: P, r1: number, c2: P, r2: number, v = 0.55, han
   const f = (p: P) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
   return `M${f(p1)} C${f(h1)} ${f(h3)} ${f(p3)} A${r2} ${r2} 0 ${d > r1 ? 1 : 0} 0 ${f(p4)} C${f(h4)} ${f(h2)} ${f(p2)} Z`;
 }
+
+/** Signed distance from a point to a rounded rectangle: negative inside, positive outside. */
+function roundedRectSdf(b: Box, px: number, py: number): number {
+  const r = Math.min(b.r, b.w / 2, b.h / 2);
+  const qx = Math.abs(px - (b.x + b.w / 2)) - (b.w / 2 - r);
+  const qy = Math.abs(py - (b.y + b.h / 2)) - (b.h / 2 - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+
+/**
+ * The two small pieces that round off the sharp points where a circular cut-out meets the edge of a
+ * panel. Each fillet is a circle of radius `f` that touches the panel's edge from the inside and the
+ * cut-out from the outside; the piece between it, the edge and the cut-out is removed. Returns SVG
+ * path data, empty when the cut-out does not cross the edge.
+ */
+export function biteFillets(b: Box, cx: number, cy: number, bite: number, f: number): string {
+  if (bite <= 0.5 || b.w < 4 || b.h < 4) return "";
+  const ring = bite + f;
+  // Fillet centres lie on the circle of radius bite + f around the cut-out, at depth f inside the panel.
+  const g = (a: number) => roundedRectSdf(b, cx + ring * Math.cos(a), cy + ring * Math.sin(a)) + f;
+  const roots: number[] = [];
+  const N = 96;
+  let prevA = 0;
+  let prevG = g(0);
+  for (let i = 1; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const ga = g(a);
+    if ((prevG < 0) !== (ga < 0)) {
+      let lo = prevA;
+      let hi = a;
+      let glo = prevG;
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        const gm = g(mid);
+        if ((glo < 0) !== (gm < 0)) hi = mid;
+        else {
+          lo = mid;
+          glo = gm;
+        }
+      }
+      roots.push((lo + hi) / 2);
+    }
+    prevA = a;
+    prevG = ga;
+  }
+  if (roots.length !== 2) return "";
+
+  const parts: string[] = [];
+  for (const a of roots) {
+    const fx = cx + ring * Math.cos(a);
+    const fy = cy + ring * Math.sin(a);
+    // Outward normal of the panel's edge near the fillet.
+    const e = 0.5;
+    let nx = roundedRectSdf(b, fx + e, fy) - roundedRectSdf(b, fx - e, fy);
+    let ny = roundedRectSdf(b, fx, fy + e) - roundedRectSdf(b, fx, fy - e);
+    const nl = Math.hypot(nx, ny) || 1;
+    nx /= nl;
+    ny /= nl;
+    const t1x = fx + nx * f;
+    const t1y = fy + ny * f;
+    const t2x = cx + (fx - cx) * (bite / ring);
+    const t2y = cy + (fy - cy) * (bite / ring);
+    const a1 = Math.atan2(t1y - fy, t1x - fx);
+    const a2 = Math.atan2(t2y - fy, t2x - fx);
+    let d = a2 - a1;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    const sweep = d > 0 ? 1 : 0;
+    // Close the piece outside the panel and through the cut-out, where removing more changes nothing.
+    const far = bite * 3;
+    const p = (x: number, y: number) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+    parts.push(
+      `M${p(t1x, t1y)}A${f} ${f} 0 0 ${sweep} ${p(t2x, t2y)}L${p(cx, cy)}L${p(cx + nx * far, cy + ny * far)}L${p(t1x + nx * far, t1y + ny * far)}Z`,
+    );
+  }
+  return parts.join("");
+}

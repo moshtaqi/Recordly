@@ -632,3 +632,95 @@
 .menu.is-vertical .round-actions {
   justify-content: space-between;
 }
+
+/* Hover: each control lifts or grows by a hair, enough to feel it answer the pointer. */
+.tile-icon,
+.chip svg,
+.round svg,
+.bar-close svg {
+  transition: transform 0.22s var(--ease-out);
+}
+
+.tile:hover {
+  transform: translateY(-1px);
+}
+
+.tile:hover .tile-icon {
+  transform: scale(1.07);
+}
+
+.chip {
+  transition:
+    background 0.18s var(--ease-out),
+    color 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out),
+    transform 0.18s var(--ease-out);
+}
+
+.chip:hover {
+  transform: translateY(-1px);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.round:hover {
+  transform: scale(1.06);
+}
+
+.round:hover svg {
+  transform: rotate(-8deg);
+}
+
+.text-button {
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.16s var(--ease-out);
+}
+
+.text-button:hover {
+  transform: translateY(-1px);
+}
+
+.text-button:active {
+  transform: scale(0.97);
+}
+
+.bar-close:hover svg {
+  transform: rotate(90deg);
+}
+
+.saved-close {
+  transition:
+    background 0.16s var(--ease-out),
+    color 0.16s var(--ease-out),
+    transform 0.16s var(--ease-out);
+}
+
+.saved-close:hover {
+  transform: scale(1.08);
+}
+
+/* A press still wins over the hover lift. */
+.tile:active {
+  transform: scale(0.96);
+}
+
+.round:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile:hover,
+  .tile:hover .tile-icon,
+  .chip:hover,
+  .round:hover,
+  .round:hover svg,
+  .text-button:hover,
+  .bar-close:hover svg,
+  .saved-close:hover {
+    transform: none;
+  }
+}
