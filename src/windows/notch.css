@@ -60,21 +60,21 @@
 .bar-inner {
   width: 100%;
   height: 100%;
-  animation: bar-in 0.34s var(--ease-out) 0.07s both;
+  animation: bar-in 0.24s var(--ease-out) 0.05s both;
 }
 
 /* Contents rise out of a slight blur from the side the bar is docked to. */
 .edge-bottom .bar-inner {
-  --from: translateY(8px);
+  --from: translateY(3px);
 }
 .edge-top .bar-inner {
-  --from: translateY(-8px);
+  --from: translateY(-3px);
 }
 .edge-left .bar-inner {
-  --from: translateX(-8px);
+  --from: translateX(-3px);
 }
 .edge-right .bar-inner {
-  --from: translateX(8px);
+  --from: translateX(3px);
 }
 
 .bar-inner.mode-rec,
@@ -86,8 +86,8 @@
 @keyframes bar-in {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: var(--from) scale(0.98);
+    filter: blur(2px);
+    transform: var(--from);
   }
   to {
     opacity: 1;
@@ -115,7 +115,7 @@
 @keyframes ghost-in {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.9);
   }
 }
 

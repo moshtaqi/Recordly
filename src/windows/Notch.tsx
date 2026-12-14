@@ -44,7 +44,7 @@ type Size = { w: number; h: number; r: number };
 /** Sizes along a top or bottom edge. On a side edge the thin states turn upright and the menu becomes a column. */
 const SIZES: Record<Exclude<Mode, "drag">, Size> = {
   rest: { w: 46, h: 8, r: 4 },
-  peek: { w: 76, h: 14, r: 7 },
+  peek: { w: 58, h: 10, r: 5 },
   menu: { w: 468, h: 172, r: 26 },
   countdown: { w: 184, h: 96, r: 28 },
   rec: { w: 150, h: 32, r: 16 },
@@ -54,11 +54,11 @@ const SIZES: Record<Exclude<Mode, "drag">, Size> = {
 };
 const SIDE: Partial<Record<Mode, Size>> = {
   rest: { w: 8, h: 46, r: 4 },
-  peek: { w: 14, h: 76, r: 7 },
+  peek: { w: 10, h: 58, r: 5 },
   menu: { w: 148, h: 340, r: 26 },
 };
 /** While dragged the pill gathers into a drop. */
-const DROP = 26;
+const DROP = 20;
 /** How long the pointer rests on the pill before it opens. */
 const DWELL = 260;
 
@@ -223,7 +223,7 @@ export default function Notch() {
         const vx = s.x.velocity;
         const vy = s.y.velocity;
         const speed = Math.hypot(vx, vy);
-        const k = Math.min(0.32, speed / 5200);
+        const k = Math.min(0.1, speed / 14000);
         if (k > 0.01) {
           const a = (Math.atan2(vy, vx) * 180) / Math.PI;
           const cx = cur.x + cur.w / 2;
@@ -236,8 +236,8 @@ export default function Notch() {
       const body: [number, number] = [cx, cy];
       const bodyR = Math.min(cur.w, cur.h) / 2;
       const drops = [
-        [s.t1x, s.t1y, 0.62],
-        [s.t2x, s.t2y, 0.4],
+        [s.t1x, s.t1y, 0.42],
+        [s.t2x, s.t2y, 0.26],
       ] as const;
       let prev: [number, number] = body;
       let prevR = bodyR;
@@ -247,7 +247,7 @@ export default function Notch() {
         const p: [number, number] = [tx.value, ty.value];
         const lag = Math.hypot(p[0] - cx, p[1] - cy);
         // Drops only show while they trail behind; caught up, they melt back into the body.
-        const rad = Math.max(0, Math.min(Math.max(bodyR, 6) * f, lag * 0.45));
+        const rad = Math.max(0, Math.min(Math.max(bodyR, 6) * f, lag * 0.3));
         if (c) {
           c.setAttribute("cx", p[0].toFixed(2));
           c.setAttribute("cy", p[1].toFixed(2));
@@ -301,20 +301,20 @@ export default function Notch() {
       });
     if (mode === "drag") {
       // Follow the pointer closely, with a soft, wobbly body.
-      tune([s.x, s.y], 0.16, 0.74);
-      tune([s.w, s.h, s.r], 0.34, 0.5);
+      tune([s.x, s.y], 0.14, 0.9);
+      tune([s.w, s.h, s.r], 0.3, 0.86);
     } else if (flying) {
       // Thrown to the edge: a quick flight, then a splat that wobbles into the pill.
-      tune([s.x, s.y], 0.4, 0.78);
-      tune([s.w, s.h, s.r], 0.52, 0.42);
+      tune([s.x, s.y], 0.34, 0.92);
+      tune([s.w, s.h, s.r], 0.36, 0.84);
     } else if (closing) {
-      tune([s.x, s.y, s.w, s.h, s.r], 0.32, 1);
+      tune([s.x, s.y, s.w, s.h, s.r], 0.28, 1);
     } else {
       // Opening has a little bounce; closing settles without one.
-      tune([s.x, s.y, s.w, s.h, s.r], 0.44, 0.76);
+      tune([s.x, s.y, s.w, s.h, s.r], 0.38, 0.9);
     }
-    tune([s.t1x, s.t1y], 0.13, 0.8);
-    tune([s.t2x, s.t2y], 0.2, 0.82);
+    tune([s.t1x, s.t1y], 0.1, 0.9);
+    tune([s.t2x, s.t2y], 0.14, 0.9);
     s.x.target = target.x;
     s.y.target = target.y;
     s.w.target = target.w;
