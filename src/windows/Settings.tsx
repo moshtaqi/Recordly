@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { defaultSettings, inApp, invoke, listen, type Settings as S } from "../ui/bridge";
+import { defaultSettings, inApp, invoke, listen, type BarMode, type Edge, type Settings as S } from "../ui/bridge";
 import { TitleBar, useToast } from "../ui/chrome";
 import "./settings.css";
 
@@ -67,7 +67,7 @@ export default function Settings() {
         </Group>
 
         <Group title="Shortcuts">
-          <Row label="Open the notch / stop recording">
+          <Row label="Open the bar / stop recording">
             <ShortcutField value={s.shortcut} onChange={(shortcut) => set({ shortcut })} />
           </Row>
           <Row label="Take a screenshot">
@@ -76,11 +76,14 @@ export default function Settings() {
         </Group>
 
         <Group title="General">
-          <Row label="Open at login" hint="Starts with Windows and waits at the top of the screen.">
+          <Row label="Open at login" hint="Starts with Windows and waits at the edge of the screen.">
             <Toggle on={s.launchAtLogin} onChange={(launchAtLogin) => set({ launchAtLogin })} />
           </Row>
-          <Row label="Hide the notch until you point at it">
-            <Toggle on={s.hideNotchWhenIdle} onChange={(hideNotchWhenIdle) => set({ hideNotchWhenIdle })} />
+          <Row label="Show the bar" hint={s.barMode === "hidden" ? `Out of sight until you press ${s.shortcut.replace(/\+/g, " + ")} or use the tray icon.` : s.barMode === "open" ? "The full bar stays out, for long recording sessions." : "A small pill that opens when you rest the pointer on it."}>
+            <Segmented value={s.barMode} options={["pill", "hidden", "open"] as BarMode[]} format={(v) => ({ pill: "Pill", hidden: "Hidden", open: "Always open" })[v]} onChange={(barMode) => set({ barMode })} />
+          </Row>
+          <Row label="Position" hint="You can also drag the pill to any edge.">
+            <Segmented value={s.dockEdge} options={["top", "bottom", "left", "right"] as Edge[]} format={(v) => v[0].toUpperCase() + v.slice(1)} onChange={(dockEdge) => set({ dockEdge, dockOffset: 0.5 })} />
           </Row>
         </Group>
 
@@ -120,7 +123,7 @@ export function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-function Segmented<T extends number>({ value, options, format, onChange }: { value: T; options: T[]; format: (v: T) => string; onChange: (v: T) => void }) {
+function Segmented<T extends string | number>({ value, options, format, onChange }: { value: T; options: T[]; format: (v: T) => string; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="radiogroup">
       {options.map((o) => (

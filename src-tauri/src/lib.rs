@@ -34,6 +34,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             notch::notch_set_hit,
             notch::notch_pin,
+            notch::notch_work_area,
             app::settings_get,
             app::settings_set,
             app::rec_pick,
@@ -65,7 +66,7 @@ pub fn run() {
         ])
         .setup(move |app| {
             let window = app.get_webview_window("notch").expect("the notch window is declared in tauri.conf.json");
-            notch::place(&window)?;
+            notch::place(&window, &notch_state)?;
             notch::watch(app.handle().clone(), notch_state.clone());
             tray::create(app.handle())?;
             let problems = shortcuts::apply(app.handle());

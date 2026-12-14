@@ -1,49 +1,121 @@
-.notch-canvas {
-  position: relative;
-  height: 340px;
-  margin: 0 auto;
+/* The overlay covers the whole display and lets clicks through everywhere but the bar. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  transition:
+    opacity 0.36s var(--ease-out),
+    transform 0.42s var(--ease-out);
 }
 
-.notch-shape {
+/* Stepping aside: it fades and sinks a few pixels into its edge. */
+.overlay.is-away {
+  opacity: 0;
+}
+.overlay.is-away.edge-bottom {
+  transform: translateY(6px);
+}
+.overlay.is-away.edge-top {
+  transform: translateY(-6px);
+}
+.overlay.is-away.edge-left {
+  transform: translateX(-6px);
+}
+.overlay.is-away.edge-right {
+  transform: translateX(6px);
+}
+.overlay.is-away .bar-content {
+  pointer-events: none;
+}
+
+.bar-svg {
   position: absolute;
   inset: 0;
-  fill: var(--black);
   overflow: visible;
+  pointer-events: none;
 }
 
-/* The contents are clipped by the same outline the shape draws, so nothing spills while it moves. */
-.notch-body {
+/* The hairline is a light glow around the whole group rather than a stroke, so a body melting
+   into its drops reads as one outline, with no seams where the pieces overlap. */
+.bar-body {
+  fill: var(--black);
+  filter: drop-shadow(0 0 0.6px rgb(255 255 255 / 0.55)) drop-shadow(0 3px 10px rgb(0 0 0 / 0.35));
+}
+
+.bar-content {
   position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  touch-action: none;
 }
 
-.notch-content {
-  position: relative;
-  flex: none;
-  animation: notch-rise 0.34s var(--ease-out) 0.07s both;
-}
-
-/* Small states swap instantly; big panels arrive just behind the shape, rising out of a blur. */
 .mode-rest,
-.mode-rec,
-.mode-saving {
+.mode-peek {
+  cursor: grab;
+}
+
+.overlay.is-dragging,
+.overlay.is-dragging * {
+  cursor: grabbing !important;
+}
+
+.bar-inner {
+  width: 100%;
+  height: 100%;
+  animation: bar-in 0.34s var(--ease-out) 0.07s both;
+}
+
+/* Contents rise out of a slight blur from the side the bar is docked to. */
+.edge-bottom .bar-inner {
+  --from: translateY(8px);
+}
+.edge-top .bar-inner {
+  --from: translateY(-8px);
+}
+.edge-left .bar-inner {
+  --from: translateX(-8px);
+}
+.edge-right .bar-inner {
+  --from: translateX(8px);
+}
+
+.bar-inner.mode-rec,
+.bar-inner.mode-saving {
   animation-duration: 0.22s;
   animation-delay: 0.04s;
 }
 
-@keyframes notch-rise {
+@keyframes bar-in {
   from {
     opacity: 0;
     filter: blur(6px);
-    transform: translateY(-8px) scale(0.98);
+    transform: var(--from) scale(0.98);
   }
   to {
     opacity: 1;
     filter: blur(0);
     transform: none;
+  }
+}
+
+/* Where the drop will land, shown while it is dragged. */
+.ghost {
+  position: absolute;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    0 0 0 4px rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.12);
+  pointer-events: none;
+  transition:
+    left 0.24s var(--ease-out),
+    top 0.24s var(--ease-out),
+    width 0.24s var(--ease-out),
+    height 0.24s var(--ease-out);
+  animation: ghost-in 0.3s var(--ease-out) both;
+}
+
+@keyframes ghost-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
   }
 }
 
@@ -54,7 +126,7 @@
   flex-direction: column;
   gap: 14px;
   height: 100%;
-  padding: 30px 22px 18px;
+  padding: 20px 22px 18px;
 }
 
 .tiles {
@@ -189,7 +261,7 @@
   align-items: center;
   justify-content: space-between;
   height: 100%;
-  padding: 0 18px 2px 20px;
+  padding: 0 16px 0 16px;
 }
 
 .pill-time {
@@ -245,7 +317,7 @@
   align-items: center;
   justify-content: space-between;
   height: 100%;
-  padding: 26px 22px 16px 26px;
+  padding: 0 20px 0 24px;
 }
 
 .rec-readout {
@@ -280,7 +352,7 @@
   flex-direction: column;
   align-items: center;
   height: 100%;
-  padding-top: 18px;
+  justify-content: center;
 }
 
 .countdown-digit {
@@ -325,7 +397,7 @@
   display: flex;
   gap: 16px;
   height: 100%;
-  padding: 26px 22px 18px;
+  padding: 20px 20px 20px;
 }
 
 .saved-thumb {
@@ -426,8 +498,8 @@
 
 .saved-close {
   position: absolute;
-  top: 22px;
-  right: 18px;
+  top: 14px;
+  right: 14px;
   display: grid;
   place-items: center;
   width: 22px;
@@ -441,18 +513,10 @@
   background: var(--raise-3);
 }
 
-.notch-canvas {
-  transition: opacity 0.32s var(--ease-out);
-}
-
-.notch-canvas.is-hidden {
-  opacity: 0;
-}
-
-.notch-message {
+.bar-message {
   position: absolute;
-  left: 50%;
-  max-width: 440px;
+  max-width: 420px;
+  width: max-content;
   padding: 8px 14px;
   border-radius: 14px;
   background: var(--black);
@@ -461,22 +525,66 @@
   line-height: 1.4;
   text-align: center;
   color: var(--text);
-  transform: translateX(-50%);
-  animation: message-in 5.2s var(--ease-out) both;
   pointer-events: none;
+  animation: message-life 5.2s var(--ease-out) both;
 }
 
-@keyframes message-in {
+@keyframes message-life {
   0% {
     opacity: 0;
-    transform: translate(-50%, -6px) scale(0.97);
+    filter: blur(4px);
   }
   6%,
   90% {
     opacity: 1;
-    transform: translate(-50%, 0);
+    filter: none;
   }
   100% {
     opacity: 0;
   }
+}
+
+/* --- The menu as a column, on the left or right edge ----------------------------------------- */
+
+.menu.is-vertical {
+  gap: 12px;
+  padding: 18px;
+}
+
+.menu.is-vertical .tiles {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.menu.is-vertical .tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 46px;
+  padding: 0 12px;
+}
+
+.menu.is-vertical .menu-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.menu.is-vertical .chips {
+  justify-content: space-between;
+}
+
+.menu.is-vertical .chip {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.menu.is-vertical .chip span {
+  display: none;
+}
+
+.menu.is-vertical .round-actions {
+  justify-content: space-between;
 }

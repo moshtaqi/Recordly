@@ -57,6 +57,9 @@ export interface SavedItem {
   bytes: number;
 }
 
+export type Edge = "top" | "bottom" | "left" | "right";
+export type BarMode = "pill" | "hidden" | "open";
+
 export interface Settings {
   folder: string;
   fps: 30 | 60;
@@ -66,7 +69,9 @@ export interface Settings {
   countdown: number;
   shortcut: string;
   screenshotShortcut: string;
-  hideNotchWhenIdle: boolean;
+  barMode: BarMode;
+  dockEdge: Edge;
+  dockOffset: number;
   launchAtLogin: boolean;
   cursor: boolean;
 }
@@ -80,7 +85,9 @@ export const defaultSettings: Settings = {
   countdown: 3,
   shortcut: "Alt+Shift+N",
   screenshotShortcut: "Alt+Shift+S",
-  hideNotchWhenIdle: false,
+  barMode: "pill",
+  dockEdge: "bottom",
+  dockOffset: 0.5,
   launchAtLogin: false,
   cursor: true,
 };

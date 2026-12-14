@@ -13,7 +13,12 @@ pub struct Settings {
     pub countdown: u32,
     pub shortcut: String,
     pub screenshot_shortcut: String,
-    pub hide_notch_when_idle: bool,
+    /// How the bar rests: "pill" (a small pill), "hidden" (shortcut or tray only) or "open" (menu stays out).
+    pub bar_mode: String,
+    /// The screen edge the bar is docked to: "top", "bottom", "left" or "right".
+    pub dock_edge: String,
+    /// Where along that edge, from 0 (left or top) to 1 (right or bottom).
+    pub dock_offset: f64,
     pub launch_at_login: bool,
     pub cursor: bool,
 }
@@ -29,7 +34,9 @@ impl Default for Settings {
             countdown: 3,
             shortcut: "Alt+Shift+N".into(),
             screenshot_shortcut: "Alt+Shift+S".into(),
-            hide_notch_when_idle: false,
+            bar_mode: "pill".into(),
+            dock_edge: "bottom".into(),
+            dock_offset: 0.5,
             launch_at_login: false,
             cursor: true,
         }
@@ -59,6 +66,13 @@ pub fn load() -> Settings {
         s.fps = 60;
     }
     s.countdown = s.countdown.min(10);
+    if !["pill", "hidden", "open"].contains(&s.bar_mode.as_str()) {
+        s.bar_mode = "pill".into();
+    }
+    if !["top", "bottom", "left", "right"].contains(&s.dock_edge.as_str()) {
+        s.dock_edge = "bottom".into();
+    }
+    s.dock_offset = if s.dock_offset.is_finite() { s.dock_offset.clamp(0.0, 1.0) } else { 0.5 };
     s
 }
 
