@@ -6,6 +6,8 @@ import "./ui/theme.css";
 
 const Notch = lazy(() => import("./windows/Notch"));
 const Selector = lazy(() => import("./windows/Selector"));
+const Markup = lazy(() => import("./windows/Markup"));
+const Pin = lazy(() => import("./windows/Pin"));
 
 /** Each window loads the same page and picks its screen from its label (or `?window=` in a browser). */
 const name = inApp ? getCurrentWindow().label.split("-")[0] : (new URLSearchParams(location.search).get("window") ?? "notch");
@@ -13,6 +15,8 @@ const name = inApp ? getCurrentWindow().label.split("-")[0] : (new URLSearchPara
 const screens: Record<string, React.LazyExoticComponent<() => React.JSX.Element>> = {
   notch: Notch,
   selector: Selector,
+  markup: Markup,
+  pin: Pin,
 };
 
 const Screen = screens[name] ?? Notch;

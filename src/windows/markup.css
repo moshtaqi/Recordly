@@ -1,0 +1,25 @@
+.markup-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.markup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.markup .stage {
+  background: var(--black);
+}
+
+.markup-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}

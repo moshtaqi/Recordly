@@ -1,0 +1,89 @@
+.toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--raise-1);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.toolbar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line-strong);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--text-2);
+  transition:
+    background 0.12s var(--ease-out),
+    color 0.12s var(--ease-out);
+}
+
+.tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--raise-3);
+  color: var(--text);
+}
+
+.tool.is-on {
+  background: var(--text);
+  color: var(--black);
+}
+
+.tool:disabled {
+  opacity: 0.28;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 30px;
+}
+
+.swatch::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  transition: transform 0.16s var(--ease-out);
+}
+
+.swatch:hover::before {
+  transform: scale(1.12);
+}
+
+.swatch.is-on::before {
+  box-shadow:
+    0 0 0 2px var(--black),
+    0 0 0 3.5px var(--text);
+}
+
+.size {
+  width: 28px;
+}
+
+.size-dot {
+  border-radius: 50%;
+  background: currentColor;
+}

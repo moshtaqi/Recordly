@@ -152,8 +152,12 @@ export default function Notch() {
     if (bodyRef.current) bodyRef.current.style.clipPath = `path("${d}")`;
   }, []);
 
+  // Screenshots have one more action (Pin) than recordings, so their card is wider.
+  const wide = mode === "saved" && saved?.kind === "image";
+  const shapeOf = (m: Mode) => (m === "saved" && wide ? { ...SHAPES.saved, w: 548 } : SHAPES[m]);
+
   useLayoutEffect(() => {
-    const target = SHAPES[mode];
+    const target = shapeOf(mode);
     const { w, h, r } = springs.current;
     const closing = target.h < h.target;
     for (const s of [w, h, r]) {
@@ -195,9 +199,10 @@ export default function Notch() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [mode, draw]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, draw, wide]);
 
-  const shape = SHAPES[mode];
+  const shape = shapeOf(mode);
 
   return (
     <div className="notch-canvas" style={{ width: CANVAS }}>

@@ -261,3 +261,35 @@ export const IconKeyboard = (p: P) => (
     <path d="M5.5 8h.01M8.5 8h.01M11.5 8h.01M14.5 8h.01M6.5 12h7" />
   </Svg>
 );
+
+export const IconSelect = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 3.5l9.5 6-4.2 1.1 2.6 4.6-1.8 1-2.6-4.6L5 14.5z" />
+  </Svg>
+);
+
+export const IconLine = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 16L16 4" />
+  </Svg>
+);
+
+export const IconShare = (p: P) => (
+  <Svg {...p}>
+    <path d="M10 12.5V3M6.5 6.5L10 3l3.5 3.5M4.5 10.5v4a2 2 0 002 2h7a2 2 0 002-2v-4" />
+  </Svg>
+);
+
+export const IconFilm = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="14" height="12" rx="2" />
+    <path d="M3 8h14M3 12h14M7 4v12M13 4v12" />
+  </Svg>
+);
+
+export const IconSearch = (p: P) => (
+  <Svg {...p}>
+    <circle cx="9" cy="9" r="5" />
+    <path d="M13 13l3.5 3.5" />
+  </Svg>
+);

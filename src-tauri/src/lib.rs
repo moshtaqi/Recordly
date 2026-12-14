@@ -2,6 +2,7 @@ mod app;
 mod audio;
 mod clipboard;
 mod displays;
+mod files;
 mod input;
 mod notch;
 mod recorder;
@@ -50,6 +51,12 @@ pub fn run() {
             app::copy_file,
             app::open_window,
             clipboard::copy_image_file,
+            files::read_file,
+            files::write_file,
+            files::copy_png,
+            files::sibling_name,
+            files::file_exists,
+            files::read_sidecar,
         ])
         .setup(move |app| {
             let window = app.get_webview_window("notch").expect("the notch window is declared in tauri.conf.json");
