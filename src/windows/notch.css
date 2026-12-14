@@ -170,7 +170,7 @@
   flex-direction: column;
   gap: 14px;
   height: 100%;
-  padding: 20px 22px 18px;
+  padding: 22px;
 }
 
 .tiles {
@@ -593,7 +593,7 @@
 .menu.is-vertical {
   gap: 12px;
   /* The close button takes the top corner of a column, so the tiles start below it. */
-  padding: 40px 18px 18px;
+  padding: 40px 18px;
 }
 
 .menu.is-vertical .tiles {
